@@ -1,6 +1,6 @@
 {
   "name": "qa-compass",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A QA agent for Claude Code: reviews Jira stories for testability, designs test cases, and keeps your test runs and their results in view — with a local console in the browser.",
   "keywords": [
     "qa",

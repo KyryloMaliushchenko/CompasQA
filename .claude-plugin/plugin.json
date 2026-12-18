@@ -1,7 +1,7 @@
 {
   "name": "qa-compass",
   "displayName": "QA Compass",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "QA skills for Jira stories: testability reviews with the open questions for the BA, test case design, test cycles and run reports, bug reports, acceptance criteria. Needs the qa-compass CLI (npm install -g qa-compass).",
   "author": {
     "name": "Kyrylo Maliushchenko",
