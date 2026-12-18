@@ -16,7 +16,9 @@ test("a dependency's file is found through its exports, not a spelled-out path",
 test("a dependency hoisted into a parent's node_modules is still found", () => {
   // The shape of `npm install qa-compass` in a project: the package's own folder has no
   // node_modules, and its dependencies sit one level up, beside it.
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), "qa-compass-hoist-"));
+  // Its real path: Node resolves a module to one, and macOS's temp folder sits behind a symlink
+  // (/var → /private/var), so the path mkdtemp gives would never equal what was resolved.
+  const project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "qa-compass-hoist-")));
   try {
     const installed = path.join(project, "node_modules", "qa-compass");
     const hoisted = path.join(project, "node_modules", "some-dep");
