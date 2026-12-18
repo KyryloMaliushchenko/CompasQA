@@ -1,0 +1,40 @@
+# Secrets - never committed; see .env.example for the required variables
+.env
+.env.local
+*.exe
+node_modules/
+# What npm pack writes.
+*.tgz
+dist/
+
+# Machine-local Claude Code settings (per-machine tool permissions)
+.claude/settings.local.json
+
+# Working / temporary artifacts
+qtm4j-spec.json
+*.png
+# The plugin's icon: the console's mark at 512 px, rendered from console/web/public/favicon.svg.
+!.claude-plugin/icon.png
+
+# OS / editor noise
+Thumbs.db
+.DS_Store
+wiki/Obsidian/
+
+# Everything one run of the UI suite produces: per-run reports, traces, video. Personal and
+# machine-local, and large enough that git is the wrong home.
+automation/runs/
+# Where this machine's nightly run goes and when — it describes a task in this machine's scheduler.
+automation/nightly.json
+
+# Playwright run artefacts and the saved browser session.
+# playwright/.auth holds a live session token and must never be committed.
+test-results/
+playwright-report/
+blob-report/
+playwright/.auth/
+
+# Where analyses and bug drafts were kept before they moved to the user's QA Compass folder
+# (src/home.ts). Still ignored, so a copy an older version left here is never committed.
+analyzed-tickets/
+bug-drafts/

@@ -1,0 +1,89 @@
+/* A vertical line with a dot per event — the one place on the page that is a timeline, so it may
+   look like one. */
+.stage ol.history {
+  list-style: none;
+  margin: 0 0 var(--s3);
+  padding: 0 0 0 var(--s1);
+  position: relative;
+}
+.stage ol.history::before {
+  content: '';
+  position: absolute;
+  top: 0.6rem;
+  bottom: 0.6rem;
+  left: calc(var(--s1) + 0.6875rem);
+  width: 2px;
+  background: var(--border);
+}
+.stage .history-event {
+  display: grid;
+  grid-template-columns: 1.375rem minmax(0, 1fr) auto;
+  gap: var(--s3);
+  align-items: baseline;
+  padding: var(--s1) var(--s2) var(--s1) 0;
+  border-radius: var(--r-control);
+  font-size: 0.875rem;
+}
+.stage .history-glyph {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  align-self: start;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.stage .history-event.status .history-glyph {
+  color: var(--progress);
+  border-color: var(--progress);
+}
+.stage .history-event.comment .history-glyph {
+  color: var(--accent);
+}
+.stage .history-event time {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.stage .history-text .badge {
+  margin: 0 1px;
+}
+.stage .history-text q {
+  color: var(--text-muted);
+  /* Comments are full of links with no place to break; one pushed a phone to 572px. */
+  overflow-wrap: anywhere;
+}
+/* What happened since the last visit: tinted, and said in a word as well. */
+.stage .history-event.is-new {
+  background: var(--accent-soft);
+}
+.stage .history-event.is-new .history-glyph {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.stage .history-divider {
+  position: relative;
+  margin: var(--s2) 0;
+  padding-left: calc(1.375rem + var(--s3));
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.stage .history-divider::after {
+  content: '';
+  display: block;
+  margin-top: var(--s1);
+  border-top: 1px dashed var(--border-strong);
+}
+@media (max-width: 560px) {
+  .stage .history-event {
+    grid-template-columns: 1.375rem minmax(0, 1fr);
+  }
+  .stage .history-event time {
+    grid-column: 2;
+  }
+}

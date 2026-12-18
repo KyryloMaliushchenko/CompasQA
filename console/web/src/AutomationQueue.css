@@ -1,0 +1,116 @@
+/* The suite owner's queue, in the rail beside "My QA stories" and drawn the same way. */
+.automation-queue {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--progress);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.automation-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.automation-queue h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.automation-queue .count {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.automation-queue .refresh {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.automation-queue .hint {
+  margin: var(--s2) 0 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+.automation-queue ul {
+  list-style: none;
+  margin: var(--s3) 0 0;
+  padding: 0;
+}
+.automation-queue li + li {
+  border-top: 1px solid var(--border);
+}
+.automation-queue li label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s2);
+  align-items: start;
+  padding: var(--s2) 0;
+  cursor: pointer;
+}
+.automation-queue li label input {
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+.automation-case {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+.automation-key {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+.automation-summary {
+  overflow-wrap: anywhere;
+}
+.automation-case .hint {
+  margin: 0;
+}
+.automation-queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+.automation-queue .preview {
+  margin-top: var(--s3);
+}
+.automation-approved {
+  margin-top: var(--s3);
+  font-size: 0.875rem;
+}
+.automation-approved summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.automation-approved li {
+  padding: var(--s2) 0;
+}
+/* The label already pads itself for the tickable rows above; here the item does. */
+.automation-approved li > label {
+  padding: 0;
+}
+.automation-approved .where {
+  margin-top: var(--s2);
+}
+/* A case still owed a test: its line, where its test is so far, and the command that writes it. The
+   copied command wraps inside its button (`.action code`), so a long key never widens the rail. */
+.automation-handoff {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+  min-width: 0;
+}
+.automation-handoff .action {
+  max-width: 100%;
+}
+.automation-test {
+  overflow-wrap: anywhere;
+}

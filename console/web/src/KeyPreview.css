@@ -1,0 +1,50 @@
+.key-preview-anchor {
+  display: inline-block;
+}
+
+/* Fixed to the viewport, from a portal: inside a card it would be clipped by any ancestor with
+   overflow, and the retest list has one on a phone. */
+.key-preview {
+  position: fixed;
+  z-index: 40;
+  max-width: calc(100vw - 16px);
+  padding: var(--s3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 0.875rem;
+  animation: key-preview-in 0.12s ease-out both;
+  pointer-events: none;
+}
+.key-preview p {
+  margin: 0;
+}
+.key-preview p + p {
+  margin-top: var(--s1);
+}
+.key-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+/* Long summaries are the norm in real projects; three lines is enough to recognise a ticket. */
+.key-preview-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@keyframes key-preview-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .key-preview {
+    animation: none;
+  }
+}

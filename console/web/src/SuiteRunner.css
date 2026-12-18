@@ -1,0 +1,37 @@
+/* The owner's run controls, inside the UI automation card: below its heading, above the runs. A
+   rule under them separates starting a run from reading one. */
+.suite-runner {
+  display: grid;
+  gap: var(--s2);
+  margin: 0 0 var(--s3);
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.suite-runner .runner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  min-width: 0;
+}
+.suite-runner .runner-row > .meta {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+}
+.suite-runner .nightly {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+.suite-runner .nightly > .meta,
+.suite-runner .nightly > .notice,
+.suite-runner > .meta,
+.suite-runner > .notice {
+  margin: 0;
+}
+/* The agent's own lines after an action, verbatim — never paraphrased. */
+.suite-runner > .preview {
+  margin: 0;
+}

@@ -1,0 +1,17 @@
+{
+  "name": "qa-compass",
+  "owner": {
+    "name": "Kyrylo Maliushchenko",
+    "url": "https://github.com/KyryloMaliushchenko"
+  },
+  "description": "QA Compass: QA skills for Claude Code, from a Jira story's requirements to its test runs.",
+  "plugins": [
+    {
+      "name": "qa-compass",
+      "source": "./",
+      "description": "QA skills for Jira stories: testability reviews, test case design, test cycles and run reports, bug reports, acceptance criteria. Needs the qa-compass CLI (npm install -g qa-compass).",
+      "category": "productivity",
+      "tags": ["qa", "testing", "jira"]
+    }
+  ]
+}

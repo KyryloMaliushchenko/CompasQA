@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "key": "DEMO",
+  "name": "Demo project (unit tests only)",
+  "site": "https://example.atlassian.net",
+  "jira": {
+    "fields": {
+      "acceptanceCriteria": "customfield_10100",
+      "releaseNotes": "customfield_10101",
+      "mvpPriority": "customfield_10102",
+      "sprint": "customfield_10020"
+    }
+  },
+  "qmetry": {
+    "projectId": 10000,
+    "appPath": "/jira/apps/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000002",
+    "defaultCaseStatus": "Pending Review",
+    "priorities": {
+      "Blocker": 101,
+      "High": 102,
+      "Medium": 103,
+      "Low": 104
+    },
+    "fields": {
+      "type": {
+        "id": "qcf_1001",
+        "values": { "Smoke": 201, "Regression": 202, "Functional": 203 }
+      },
+      "automated": {
+        "id": "qcf_1002",
+        "values": { "To be automated": 211, "Automated": 212, "No automation": 213, "In progress": 214 }
+      },
+      "testingLevel": {
+        "id": "qcf_1003",
+        "values": { "QA": 221, "SIT": 222, "UAT": 223 }
+      },
+      "regressionTestCase": {
+        "id": "qcf_1004",
+        "values": { "YES": 231, "NO": 232 }
+      }
+    }
+  },
+  "confluenceSpaces": ["QA"],
+  "qaSubtasks": {
+    "issueType": "Sub-task",
+    "summaries": {
+      "design": "[QA] Design Test Cases for {summary}",
+      "execute": "[QA] Execute Test Cases for {summary}"
+    },
+    "inProgressStatus": "In Progress",
+    "doneStatus": "Done"
+  },
+  "automation": {
+    "owner": "000000:00000000-0000-0000-0000-000000000000",
+    "ownerName": "Example Owner"
+  }
+}

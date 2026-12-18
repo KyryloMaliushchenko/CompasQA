@@ -1,0 +1,175 @@
+/* The four steps across the top of a story card. A grid rather than a connected rail with joining
+   lines, because the joins are what break first when the strip wraps — and it has to wrap: this
+   card is read on a laptop beside a Jira tab as often as full width. */
+.pipeline ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--s2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pipeline .step > a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--s2);
+  height: 100%;
+  padding: var(--s3) var(--s3) var(--s3) var(--s2);
+  border: 1px solid var(--border);
+  /* The state's colour as a stripe down the leading edge: enough to scan the row of them, not so
+     much that four tiles turn the top of the card into a traffic light. */
+  border-left: 4px solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+}
+.pipeline .step > a:hover {
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pipeline .mark {
+  grid-row: span 2;
+  align-self: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+.pipeline .label {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+/* The state in words. Visible on a wide tile and read out everywhere: a stripe that only means
+   something next to its three neighbours is no use to the person who cannot see it. */
+.pipeline .state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pipeline .fact {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.pipeline .done > a {
+  border-left-color: var(--done);
+}
+.pipeline .done .mark {
+  color: var(--done);
+  background: var(--done-bg);
+  border-color: transparent;
+}
+.pipeline .partial > a {
+  border-left-color: var(--missing);
+}
+.pipeline .partial .mark {
+  color: var(--missing);
+  background: var(--missing-bg);
+  border-color: transparent;
+}
+.pipeline .todo > a {
+  border-left-color: var(--progress);
+}
+.pipeline .todo .mark {
+  color: var(--progress);
+  background: var(--progress-bg);
+  border-color: transparent;
+}
+/* Nothing is claimed about a step that is still loading or does not apply — no colour, no tick. */
+.pipeline .unknown .mark,
+.pipeline .none .mark {
+  color: var(--text-muted);
+}
+.pipeline .none > a,
+.pipeline .none .label {
+  color: var(--text-muted);
+}
+
+/* ---- The line ------------------------------------------------------------------------------ */
+
+.pipeline .line {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 0 0 var(--s2);
+}
+.pipeline .segment {
+  position: relative;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.pipeline .segment::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--border-strong);
+  transform: scaleX(0);
+  transform-origin: left;
+  /* Staggered by position, so an answer that settles every step at once still reads left to
+     right, the way the work goes. */
+  transition:
+    transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 0.12s),
+    background-color 0.3s;
+}
+.pipeline .segment.done::after {
+  background: var(--done);
+  transform: scaleX(1);
+}
+.pipeline .segment.partial::after {
+  background: var(--missing);
+  transform: scaleX(0.5);
+}
+.pipeline .segment.none::after {
+  transform: scaleX(1);
+}
+/* Still asking: a light running along the empty segment, so "loading" is not mistaken for "no". */
+.pipeline .segment.unknown {
+  background: linear-gradient(90deg, var(--border) 0%, var(--border-strong) 50%, var(--border) 100%);
+  background-size: 200% 100%;
+  animation: pipeline-wait 1.2s linear infinite;
+}
+@keyframes pipeline-wait {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* A marker arrives with a small pop when its step gets its answer (it is keyed by the state). */
+.pipeline .mark {
+  animation: pipeline-arrive 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation-delay: calc(var(--i) * 0.06s);
+}
+@keyframes pipeline-arrive {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pipeline .segment::after {
+    transition: none;
+  }
+  .pipeline .segment.unknown,
+  .pipeline .mark {
+    animation: none;
+  }
+}

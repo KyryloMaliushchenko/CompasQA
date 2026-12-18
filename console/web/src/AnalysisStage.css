@@ -1,0 +1,118 @@
+/* The `.action` and `.actions` rules used to live here and be copied into Environment.css. They
+   are one definition in index.css now — see the comment there for what the copy cost. */
+
+/* The row that starts a review: which one, the button, and what it will do. */
+.stage .run-analysis {
+  margin-top: 0;
+}
+.stage .review {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.stage .review select {
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--text);
+}
+/* The description sits on its own line under the row, not beside the button. */
+.stage .review-what {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* ---- Tickable lists ------------------------------------------------------------------------ */
+
+/* The pickers inside a stage: suggested test cases, open questions, the cycle's test cases. Each
+   one is a job with its own form, so it is a box rather than a run of text in the stage. */
+.stage .picker {
+  margin-top: var(--s3);
+  padding: var(--s3) var(--s4) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+.stage .picker > summary {
+  margin: calc(var(--s3) * -1) calc(var(--s4) * -1) 0;
+  padding: var(--s3) var(--s4);
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: var(--r-panel);
+}
+.stage .picker[open] > summary {
+  margin-bottom: var(--s3);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--r-panel) var(--r-panel) 0 0;
+}
+
+.stage .pick-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: var(--s2) 0 var(--s1);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.stage ul.pick {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.stage ul.pick > li {
+  padding: var(--s1) 0;
+  font-size: 0.875rem;
+}
+.stage ul.pick > li + li {
+  border-top: 1px solid var(--border);
+}
+.stage ul.pick label {
+  display: grid;
+  grid-template-columns: auto 34px minmax(0, 1fr) auto;
+  gap: var(--s3);
+  align-items: baseline;
+  padding: var(--s1) 0;
+  cursor: pointer;
+}
+.stage ul.pick input[type='checkbox'] {
+  margin: 0;
+  align-self: center;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+}
+.stage ul.pick .row-id {
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+.stage ul.pick .summary ul {
+  margin: var(--s1) 0 0;
+  padding-left: var(--s5);
+  color: var(--text-muted);
+}
+
+/* A question wraps over several lines, so its checkbox sits with the first line, not in the
+   middle — and its text is prose: past roughly a hundred characters a line is hard to come back
+   to, so its column stops growing with the page. */
+.stage ul.pick.questions label {
+  grid-template-columns: auto 34px minmax(0, 100ch);
+  align-items: start;
+}
+.stage ul.pick.questions input[type='checkbox'] {
+  align-self: start;
+  margin-top: var(--s1);
+}
+
+/* A QMetry key ("PROJ-TC-5006") needs a wider column than an analysis row number ("#1"). */
+.stage ul.pick.keys label {
+  grid-template-columns: auto 104px minmax(0, 1fr) auto;
+}
+
+.stage .picker .notice {
+  margin: var(--s3) 0 0;
+}

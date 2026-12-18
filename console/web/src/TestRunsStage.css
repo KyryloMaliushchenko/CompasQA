@@ -1,0 +1,72 @@
+/* One cycle the story ran in: its key, what it is called, how it went, and the way to report it. */
+.stage .runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+.stage .runs > li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: baseline;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+.stage .runs .cycle-name {
+  font-weight: 600;
+}
+.stage .results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.stage .bugs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2) var(--s4);
+  margin-top: var(--s4);
+  font-size: 0.875rem;
+}
+
+/* The "report this run" panel sits under its cycle, inside the cycle's own box. */
+.stage .runs .picker {
+  margin-top: var(--s3);
+  background: var(--surface-2);
+}
+.stage .run-report .notice {
+  margin: var(--s2) 0 0;
+}
+.stage .run-report .badge {
+  margin-right: var(--s1);
+}
+
+/* The failures with no bug, one per line, each with its way to draft one. */
+.stage .run-report .notice p {
+  margin: 0;
+}
+.stage .run-report .no-bug {
+  list-style: none;
+  margin: var(--s2) 0 0;
+  padding: 0;
+}
+/* A line of text with its draft opening under it — not the flex row `.stage li` makes every item. */
+.stage .run-report .no-bug > li {
+  display: block;
+  padding: var(--s1) 0;
+}
+.stage .run-report .no-bug-case {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+/* The muted grey is checked against a card, not against the notice's tint. */
+.stage .run-report .notice .meta {
+  color: inherit;
+}

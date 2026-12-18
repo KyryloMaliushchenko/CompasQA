@@ -1,0 +1,86 @@
+import type { RetestEntry, StoryRunCycle } from "../storyRuns.js";
+
+/**
+ * A project's test management tool, as the rest of QA Compass sees it: what it is called, what QA
+ * Compass can do with it, and the operations behind those abilities. A command or a page asks what
+ * the tool *can* do — never which tool it is — so a team on another tool, or on none, gets the
+ * parts that work for it and a plain "not here" for the rest, not a QMetry error.
+ *
+ * The adapters live beside this file, one per tool; `index.ts` picks the project's one.
+ */
+
+export type TestManagementKind = "qmetry" | "none";
+
+/** What QA Compass can do with a tool. A capability that is false is not offered at all. */
+export interface TestManagementCapabilities {
+  /** The test cases linked to a story — its coverage. */
+  readCases: boolean;
+  /** Creating test cases from a saved analysis. */
+  createCases: boolean;
+  /** The cycles (runs, executions) that hold a story's cases, with their results and bugs. */
+  readRuns: boolean;
+  /** Building a cycle out of chosen test cases. */
+  createCycles: boolean;
+  /** The automation flow — proposed, approved, automated — kept in a field of the test case. */
+  automationFlow: boolean;
+}
+
+export interface TestManagementInfo {
+  kind: TestManagementKind;
+  /** The tool as people name it, for sentences: "the test cases in QMetry". */
+  label: string;
+  can: TestManagementCapabilities;
+}
+
+/** One test case linked to a story, in any tool. */
+export interface StoryCase {
+  key: string;
+  summary: string;
+  status: string | null;
+  priority: string | null;
+  /** Where the case is filed, as a path; null where the tool has no folders or the case is in none. */
+  folder: string | null;
+  url: string | null;
+}
+
+/** A bug linked to an execution of one of the story's cases, with Jira's view of whether it is done. */
+export interface StoryRunBug {
+  key: string;
+  summary: string;
+  status: string | null;
+  statusCategory: string | null;
+  cycles: string[];
+  testCaseKeys: string[];
+}
+
+/** Where a story's cases ran: every cycle holding any of them, with the story's own results there. */
+export interface StoryRunsReport {
+  testCases: number;
+  cycles: (Omit<StoryRunCycle, "id"> & { url: string | null })[];
+  neverRun: string[];
+  casesExecuted: number;
+  bugs: StoryRunBug[];
+  retest: RetestEntry[];
+}
+
+export interface TestManagementAdapter {
+  readonly info: TestManagementInfo;
+  /**
+   * The cases linked to the story. `folders: false` skips the folder paths where they cost a read of
+   * their own — a list of stories needs only the statuses.
+   */
+  storyCases(storyKey: string, options?: { folders?: boolean }): Promise<StoryCase[]>;
+  storyRuns(storyKey: string): Promise<StoryRunsReport>;
+}
+
+/** Asked of a tool for something its capabilities say it cannot do. */
+export class NotSupportedError extends Error {
+  constructor(info: TestManagementInfo, what: string) {
+    super(
+      info.kind === "none"
+        ? `This project keeps its test cases in no test management tool, so there is no ${what} to read.`
+        : `${what} is not something QA Compass can do with ${info.label} yet.`,
+    );
+    this.name = "NotSupportedError";
+  }
+}

@@ -1,0 +1,65 @@
+// The part of the agent's jira:issue output this page reads.
+export type QaRole = 'design' | 'execute'
+
+export interface Subtask {
+  key: string
+  summary: string
+  status: string
+  statusCategory: string | null
+  qaRole: QaRole | null
+}
+
+/** The most recent comments of the story, oldest first — the agent returns the last twenty. */
+export interface IssueComment {
+  author: string
+  created: string
+  text: string
+}
+
+export interface Issue {
+  key: string
+  summary: string
+  status: string
+  statusCategory: string | null
+  issueType: string
+  /** Jira's level of the type: -1 sub-task, 0 story/task/bug, 1 epic and above; null when Jira sent none. */
+  issueTypeLevel: number | null
+  /** The story's Jira priority — proposed as the cycle's, in QMetry's own vocabulary when it matches. */
+  priority: string | null
+  subtasks: Subtask[]
+  comments: IssueComment[]
+  project: {
+    key: string
+    site: string
+    qmetryProjectId: number | null
+    /** The tool the project keeps its test cases in, and what can be done with it here. */
+    testManagement: TestManagement
+    qaSubtaskConvention: boolean
+  }
+}
+
+/** The agent's src/testManagement/types.ts TestManagementInfo. Ask `can`, never which tool it is. */
+export interface TestManagement {
+  kind: 'qmetry' | 'none'
+  /** For sentences: "Asking QMetry…". */
+  label: string
+  can: {
+    readCases: boolean
+    createCases: boolean
+    readRuns: boolean
+    createCycles: boolean
+    automationFlow: boolean
+  }
+}
+
+/**
+ * Where an issue stands against the story level that QA sub-tasks hang off: a sub-task is below
+ * it, an epic above it, and jira:qa-subtasks refuses both (the agent's qaSubtaskRefusal, decided
+ * the same way). The type's level is what decides; its name only when Jira sent no level.
+ */
+export function qaSubtaskLevel(issue: Issue): 'below' | 'above' | null {
+  const level = issue.issueTypeLevel ?? null
+  if (level === null) return issue.issueType.toLowerCase().replace(/[-\s]/g, '').includes('subtask') ? 'below' : null
+  if (level < 0) return 'below'
+  return level > 0 ? 'above' : null
+}

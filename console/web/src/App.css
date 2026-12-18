@@ -1,0 +1,246 @@
+#root {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 var(--s5) var(--s6);
+}
+
+/* ---- Top bar ------------------------------------------------------------------------------- */
+
+/* It stays put. The page is one long column and a tester switches story from the middle of it;
+   a header that scrolls away means scrolling back up to do the one thing the page is for. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  padding: var(--s3) 0;
+  margin-bottom: var(--s4);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+/* The products the stories are about, on the far side of the bar: each one's mark or name opens
+   its environments (ProductMenu). With no products listed, nothing is drawn here. */
+.topbar .products {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: auto;
+}
+.product-logo {
+  display: block;
+  height: 26px;
+  width: auto;
+}
+
+/* ---- Two panes ----------------------------------------------------------------------------- */
+
+/* The rail holds the two things a tester navigates by — their own open QA work and the stories
+   they looked at — and the box they type a key into. All three used to sit *below* the card,
+   which on a story with an analysis and a run meant two screens below it: a work queue nobody
+   scrolls to is a work queue nobody uses. */
+.layout {
+  display: grid;
+  gap: var(--s4);
+  /* One column, in the order the work goes: type a key, read the story, browse the lists. The
+     lists come last here because on a phone they are what you look at when you have no story —
+     putting them above the card meant scrolling past them every time you opened one. */
+  grid-template-areas:
+    'find'
+    'main'
+    'rail';
+}
+.find {
+  grid-area: find;
+}
+.main {
+  grid-area: main;
+  min-width: 0;
+}
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+@media (min-width: 1040px) {
+  .layout {
+    grid-template-columns: 19rem minmax(0, 1fr);
+    /* The second row takes what is left, so the rail has room to stay put as the card scrolls. */
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'find main'
+      'rail main';
+    gap: var(--s4) var(--s5);
+  }
+  .rail {
+    position: sticky;
+    top: 5rem;
+    align-self: start;
+    max-height: calc(100vh - 7rem);
+    overflow-y: auto;
+    /* Room for the focus ring of the last control, which a clipped overflow would cut off. */
+    padding: 2px;
+    margin: -2px;
+  }
+}
+
+/* ---- Find a story -------------------------------------------------------------------------- */
+
+.find {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.find label {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.find .row {
+  display: flex;
+  gap: var(--s2);
+}
+.find input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono);
+}
+.find input:hover {
+  border-color: var(--accent);
+}
+
+/* ---- The pane before a story is open ------------------------------------------------------- */
+
+.welcome {
+  padding: var(--s5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.welcome > p {
+  margin: var(--s2) 0 0;
+}
+.welcome dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s2) var(--s4);
+  margin: var(--s5) 0 0;
+  font-size: 0.875rem;
+}
+.welcome dt {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.welcome dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* An answer about a key that did not resolve, in the place the card would have been. */
+.lookup-state {
+  padding: var(--s5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.lookup-state p {
+  margin: var(--s2) 0 0;
+}
+
+/* A pasted list of keys, or a cycle that covers several stories: one button per story. */
+.choose-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 560px) {
+  #root {
+    padding: 0 var(--s3) var(--s5);
+  }
+  .topbar h1 {
+    font-size: 1.0625rem;
+  }
+}
+
+/* The 404's detective: in from the side, a look either way, and a lens swept over the key that is
+   not there. Once — it is a joke, and a joke told twice on the same screen is not one. */
+.lookup-state .detective {
+  display: inline-block;
+  animation: detective-search 1.8s ease-in-out both;
+}
+@keyframes detective-search {
+  0% {
+    transform: translateX(-1.5rem);
+    opacity: 0;
+  }
+  25% {
+    transform: none;
+    opacity: 1;
+  }
+  45% {
+    transform: scaleX(-1);
+  }
+  65% {
+    transform: scaleX(1);
+  }
+  85% {
+    transform: scaleX(-1);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+.lookup-state .missing-key {
+  position: relative;
+  display: inline-block;
+}
+.lookup-state .lens {
+  position: absolute;
+  top: -0.15em;
+  left: 0;
+  opacity: 0;
+  animation: lens-sweep 1.6s ease-in-out 1.6s both;
+  pointer-events: none;
+}
+@keyframes lens-sweep {
+  0% {
+    left: -0.4em;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 0.6em);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lookup-state .detective,
+  .lookup-state .lens {
+    animation: none;
+  }
+}

@@ -1,0 +1,39 @@
+.shortcuts-body {
+  padding: var(--s4) var(--s5) var(--s5);
+}
+.shortcuts h2 {
+  margin: 0 0 var(--s3);
+  font-size: 1.0625rem;
+}
+.shortcuts dl {
+  display: grid;
+  gap: var(--s2);
+  margin: 0 0 var(--s4);
+}
+.shortcuts dl > div {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: baseline;
+  font-size: 0.875rem;
+}
+.shortcuts dt {
+  white-space: nowrap;
+}
+.shortcuts dt kbd + kbd {
+  margin-left: 3px;
+}
+.shortcuts .or {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+.shortcuts dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+@media (max-width: 560px) {
+  .shortcuts dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

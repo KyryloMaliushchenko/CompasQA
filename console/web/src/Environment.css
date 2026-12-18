@@ -1,0 +1,34 @@
+/* The environment section sits below the card: it is reference material, not the thing the page
+   is for. It gets the page's background rather than a card's, so it reads as the floor the story
+   card stands on. */
+.environment {
+  margin-top: var(--s6);
+  padding-top: var(--s5);
+  border-top: 1px solid var(--border);
+}
+.environment > .head {
+  margin-bottom: var(--s2);
+}
+.environment > p {
+  margin: 0 0 var(--s3);
+}
+
+.environment details.skills {
+  margin-top: var(--s4);
+  padding: var(--s3) var(--s4) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+.environment details.skills > summary {
+  margin: calc(var(--s3) * -1) calc(var(--s4) * -1) 0;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-panel);
+  font-weight: 600;
+  cursor: pointer;
+}
+.environment details.skills[open] > summary {
+  margin-bottom: var(--s3);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--r-panel) var(--r-panel) 0 0;
+}

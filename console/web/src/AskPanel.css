@@ -1,0 +1,193 @@
+/* The drawer a question is asked in. Fixed to the right edge and full height, above the sticky
+   top bar (z-index 20) — but with no backdrop, because it is not modal: the row being asked
+   about is still on the card behind it and has to stay readable and clickable. */
+.ask-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 30;
+  width: min(30rem, 100vw);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
+  background: var(--surface);
+  border-left: 1px solid var(--border-strong);
+  box-shadow: -8px 0 40px var(--shadow-far);
+  /* The thread scrolls; the panel itself never does, so the question box stays where it is. */
+  overflow: hidden;
+  animation: ask-in 180ms ease-out;
+}
+@keyframes ask-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-panel {
+    animation: none;
+  }
+}
+
+.ask-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+}
+.ask-title {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-h);
+}
+.ask-close {
+  margin-left: auto;
+  padding: var(--s1) var(--s2);
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ask-close:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.ask-what {
+  margin: 0;
+}
+
+.ask-turns {
+  flex: 1;
+  /* Without this the list sizes to its content and pushes the question box off the bottom. */
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  padding-right: var(--s1);
+}
+
+.ask-examples {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.ask-examples .action {
+  text-align: left;
+}
+
+.ask-turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+/* The question in a tinted box, the answer plain on the surface below it. Not two facing bubbles:
+   this is one person asking and one answer, and a chat layout would suggest a conversation that
+   carries on by itself. */
+.ask-q {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface-2);
+  font-weight: 600;
+  color: var(--text-h);
+}
+/* Prose in the page's reading font, not a <pre>: a monospace block reads as output from a
+   command, which is what the verbatim .preview blocks are and this is not. */
+.ask-a {
+  overflow-wrap: anywhere;
+}
+.ask-a p,
+.ask-a ul,
+.ask-a ol {
+  margin: 0 0 var(--s3);
+}
+/* A line break inside a paragraph is Claude's own and is kept; the blank lines between blocks
+   are what became the elements. */
+.ask-a p {
+  white-space: pre-wrap;
+}
+.ask-a ul,
+.ask-a ol {
+  padding-left: var(--s5);
+}
+.ask-a li {
+  margin-bottom: var(--s1);
+}
+.ask-a li::marker {
+  color: var(--text-muted);
+}
+.ask-heading {
+  font-weight: 600;
+  color: var(--text-h);
+}
+.ask-a > :last-child {
+  margin-bottom: 0;
+}
+.ask-failed {
+  color: var(--failed);
+}
+
+.ask-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
+}
+.ask-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s1);
+}
+.ask-field textarea {
+  width: 100%;
+}
+.ask-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.ask-actions .meta {
+  min-width: 0;
+}
+
+.ask-handoff {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
+}
+.ask-handoff p {
+  margin: 0;
+}
+
+/* The launcher. Outlined, because opening it spends nothing — see the three levels in
+   index.css. The dot is the only thing that ever draws the eye, and only when there is an
+   answer nobody has read. */
+.ask-launch.unseen {
+  border-color: var(--accent);
+}
+.ask-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* A phone gets the whole screen: a 30rem drawer on a 375px screen is the screen anyway, and the
+   sliver of card left beside it would only be something to mis-tap. */
+@media (max-width: 700px) {
+  .ask-panel {
+    inset: 0;
+    width: 100vw;
+    border-left: none;
+  }
+}

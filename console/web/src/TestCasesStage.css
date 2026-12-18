@@ -1,0 +1,211 @@
+/* The linked cases, grouped by the QMetry folder they live in — a box like every other job on
+   the card, rather than a bare disclosure triangle floating on the stage. */
+.stage details.cases-folder {
+  margin-top: var(--s3);
+  padding: var(--s1) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+.stage details.cases-folder > summary {
+  padding: var(--s2) 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.stage .cases {
+  list-style: none;
+  margin: var(--s2) 0 0;
+  padding: 0;
+}
+.stage .cases li {
+  display: grid;
+  /* key · title · QMetry status · the Automate tick, where the project has a suite */
+  grid-template-columns: 7rem minmax(0, 1fr) auto auto;
+  gap: var(--s3);
+  align-items: baseline;
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+/* How the UI suite last did on the case, as a line under its title — most cases have no automated
+   test, so a column of its own would be empty on nearly every row. The error is one line cut with
+   an ellipsis, and shown whole in the run below; on a phone the parts wrap rather than push the
+   page sideways — "SIT · 7 Dec, 06:00" beside a badge is wider than a 390px title column. */
+.stage .cases .suite-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--s1);
+  min-width: 0;
+  margin-top: 2px;
+}
+.stage .cases .suite-result .badge {
+  font-size: 0.75rem;
+  padding: 0 7px;
+}
+.stage .cases .suite-result a.meta {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+.stage .cases .suite-result .error {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+
+/* ---- The create-a-cycle form ---------------------------------------------------------------- */
+
+.stage .cycle-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s3);
+  margin: var(--s4) 0 0;
+  padding-top: var(--s4);
+  border-top: 1px solid var(--border);
+}
+.stage .folder-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  max-width: 100%;
+}
+.stage .folder-results {
+  font: inherit;
+  font-size: 0.875rem;
+  flex-basis: 100%;
+  max-width: 100%;
+  padding: var(--s1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Which run a new cycle would be, read off the cycles the story has really run in. It sits above
+   the name field because it is what the proposed name is derived from — a number the viewer should
+   be able to check against the list, not take on trust. */
+.stage .which-run {
+  width: 100%;
+  max-width: 48rem;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface-2);
+}
+.stage .which-run p {
+  margin: 0;
+}
+.stage .which-run p + p,
+.stage .which-run .pick {
+  margin-top: var(--s2);
+}
+
+/* What QMetry put in the cycle by itself, and the way back out. It is boxed because it is a second
+   decision, taken after the cycle already exists — not a line in the report above it. */
+.stage .added-cases {
+  margin-top: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-panel);
+  background: var(--missing-bg);
+}
+.stage .added-cases > .meta {
+  margin: 0;
+  color: inherit;
+}
+
+/* Where a prefilled field came from, directly under it rather than a flex gap away. */
+.stage .field-note {
+  margin: calc(var(--s2) * -1) 0 0;
+  max-width: 48rem;
+  font-size: 0.8125rem;
+}
+
+/* A cycle name carries the run number and the whole story summary, so it runs well past a default
+   input. The viewer is being asked to approve this name — it has to be readable without scrolling
+   inside the field. The label is a flex item, so the width goes on the input. */
+.stage .cycle-form .long-name {
+  width: min(100%, 36rem);
+}
+.stage .cycle-form label.folder:has(.long-name) {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  max-width: 48rem;
+}
+
+/* The filter over the folders: the field, how many match, and the keys of those to copy. */
+.stage .cases-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin: 0 0 var(--s3);
+}
+
+/* The Automate tick at the end of a case row, with where the case stands said in words. */
+.stage .cases .automate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.stage .cases .automate input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.stage .cases .automate input:disabled + * {
+  cursor: default;
+}
+.stage .cases .automate.changed {
+  color: var(--text);
+  font-weight: 600;
+}
+.stage .automate-state {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-weight: 400;
+}
+.stage .automate-state.proposed {
+  border-color: color-mix(in srgb, var(--progress) 45%, transparent);
+  color: var(--progress);
+  background: var(--progress-bg);
+}
+.stage .automate-state.approved,
+.stage .automate-state.automated {
+  border-color: transparent;
+  color: var(--done);
+  background: var(--done-bg);
+}
+/* Saving the ticks: one primary button under the folders, and who decides. */
+.stage .automation-changes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin: var(--s3) 0 0;
+}
+.stage .automation-outcome {
+  margin-top: var(--s3);
+}
+@media (max-width: 640px) {
+  .stage .cases li {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+  .stage .cases li > .badge,
+  .stage .cases .automate {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

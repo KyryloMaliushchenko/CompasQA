@@ -1,0 +1,15 @@
+/* The page a browser without the key gets: one short explanation, set like the setup page. */
+.locked {
+  max-width: 40rem;
+  margin: var(--s6) auto;
+  padding: 0 var(--s4);
+  display: grid;
+  gap: var(--s2);
+}
+.locked h1 {
+  margin: 0 0 var(--s2);
+}
+.locked p,
+.locked pre {
+  margin: 0;
+}

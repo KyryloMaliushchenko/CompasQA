@@ -1,0 +1,23 @@
+/* Under the failure it is about, inside the run report's notice. */
+.draft-bug {
+  margin: var(--s2) 0 var(--s1);
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.draft-bug .folder {
+  display: flex;
+  width: 100%;
+}
+.draft-bug .folder input {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.draft-bug .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}

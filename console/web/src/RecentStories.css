@@ -1,0 +1,53 @@
+/* The stories this browser has opened, under the work queue. Quieter than it on purpose: one is
+   what you have been asked to do, the other is only where you have been. */
+.recent {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.recent h3 {
+  margin-bottom: var(--s3);
+}
+.recent ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s1);
+}
+.recent button {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: var(--s2) var(--s3);
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.recent button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.recent-key {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+.recent-summary {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}

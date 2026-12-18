@@ -1,0 +1,66 @@
+.changed-requirements {
+  margin: var(--s3) 0 0;
+}
+.changed-requirements .notice p {
+  margin: 0;
+}
+.changed-requirements ul {
+  list-style: none;
+  margin: var(--s2) 0 0;
+  padding: 0;
+}
+.changed-requirements li + li {
+  margin-top: var(--s1);
+}
+.changed-requirements summary {
+  cursor: pointer;
+}
+/* Inside the notice, not a panel of its own: `.stage details` paints every details white, which
+   left white strips across the yellow. */
+.changed-requirements .notice details {
+  background: transparent;
+}
+/* The muted grey is checked against a card, not against the notice's tint, where the dark theme
+   took it under 4.5:1. */
+.changed-requirements .notice .meta {
+  color: inherit;
+}
+
+/* The agent's text is wiki markup, kept as it is: a heading that became a list item may well be a
+   changed requirement, so the page does not render it into something that hides that. */
+.changed-requirements .requirement-diff,
+.changed-requirements .requirement-both pre {
+  margin: var(--s2) 0 0;
+  padding: var(--s2) 0;
+  max-height: 24rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.changed-requirements .requirement-diff > span {
+  display: block;
+  padding: 0 var(--s3);
+}
+.changed-requirements .requirement-diff .added {
+  color: var(--done);
+  background: var(--done-bg);
+}
+.changed-requirements .requirement-diff .removed {
+  color: var(--failed);
+  background: var(--failed-bg);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--failed) 40%, transparent);
+}
+.changed-requirements .requirement-diff .gap {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.changed-requirements .requirement-both pre {
+  padding: var(--s2) var(--s3);
+}

@@ -1,0 +1,32 @@
+/* Running an agent skill and reading what it answered. */
+.run-skill .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+
+/* The answer is the skill's own words — a draft of acceptance criteria, a bug report, a reading
+   of the specs. It is shown as written, because the whole point is to review it before acting. */
+.run-skill .answer {
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  max-height: 32rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: 0.8125rem/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The Run control sits on the row of its command, and its answer below the whole row. */
+.run-skill {
+  display: contents;
+}
+.run-skill .answered {
+  flex-basis: 100%;
+}

@@ -1,0 +1,56 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(qa-compass jira:issue *)",
+      "Bash(qa-compass jira:fetch *)",
+      "Bash(qa-compass jira:search-bugs *)",
+      "Bash(qa-compass confluence:page *)",
+      "Bash(qa-compass confluence:fetch *)",
+      "Bash(qa-compass confluence:search *)",
+      "Bash(qa-compass qmetry:folders *)",
+      "Bash(qa-compass qmetry:by-tickets *)",
+      "Bash(qa-compass cases:story *)",
+      "Bash(qa-compass cases:export *)",
+      "Bash(qa-compass runs:story *)",
+      "Bash(qa-compass qa:my-stories)",
+      "Bash(qa-compass qa:my-stories *)",
+      "Bash(qa-compass analysis:status *)",
+      "Bash(qa-compass qmetry:cases *)",
+      "Bash(qa-compass report:save *)",
+      "Bash(qa-compass paths)",
+      "Bash(qa-compass paths *)",
+      "Bash(qa-compass setup:status)",
+      "Bash(qa-compass setup:check *)",
+      "Read(~/.qa-compass/analyses/**)",
+      "Read(~/.qa-compass/bug-drafts/**)",
+      "Bash(npm test)",
+      "Bash(npx tsc --noEmit)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-commands.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking for commands that need confirmation"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-secrets.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking for files that hold tokens"
+          }
+        ]
+      }
+    ]
+  }
+}

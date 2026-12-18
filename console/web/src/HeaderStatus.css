@@ -1,0 +1,99 @@
+/* Between the page's name and the product marks; the auto margins share the free space, so it
+   sits in the middle of the bar rather than against either side. */
+.header-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  margin: 0 auto;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.status-name {
+  font-weight: 600;
+}
+.status-word {
+  color: var(--text-muted);
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+.status-pill.ok .status-dot {
+  background: var(--done);
+}
+.status-pill.limited {
+  border-color: color-mix(in srgb, var(--missing) 50%, transparent);
+  background: var(--missing-bg);
+}
+.status-pill.limited .status-dot {
+  background: var(--missing);
+}
+.status-pill.refused,
+.status-pill.failing {
+  border-color: color-mix(in srgb, var(--failed) 50%, transparent);
+  background: var(--failed-bg);
+}
+.status-pill.refused .status-dot,
+.status-pill.failing .status-dot {
+  background: var(--failed);
+}
+.status-pill.limited .status-word,
+.status-pill.refused .status-word,
+.status-pill.failing .status-word {
+  color: var(--text);
+}
+
+/* A run in progress is the one pill you can press: it opens the story it is about. */
+.status-pill.running {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  cursor: pointer;
+}
+.status-pill.running:hover {
+  border-color: var(--accent-on-soft);
+}
+.status-pill.running .status-word {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.status-spin {
+  display: inline-block;
+  color: var(--accent);
+  animation: status-spin 1.2s linear infinite;
+}
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A narrow bar has room for the dots and names, not for the words; a run keeps its clock. */
+@media (max-width: 900px) {
+  .status-pill:not(.running) .status-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-spin {
+    animation: none;
+  }
+}

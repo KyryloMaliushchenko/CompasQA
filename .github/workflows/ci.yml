@@ -1,0 +1,107 @@
+# Everything that can be checked without a Jira site, a test-management account or a running
+# application: types, the unit tests of the pure functions, the console's page build, and that the
+# CLI starts, from this clone and from the packed tarball — on the three systems QA Compass is meant
+# to run on. The UI suite is not run here: it
+# needs a reachable environment and a live session.
+name: CI
+
+on:
+  push:
+    # Every branch but automation-results, which holds published suite runs, not the tool.
+    branches-ignore: [automation-results]
+  pull_request:
+  workflow_dispatch:
+
+# Read the code, nothing else: no job here writes, comments, publishes or needs a secret.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    # A branch of this repository is checked when it is pushed; a pull request only when it comes
+    # from a fork, which the push never reaches — otherwise every own branch would run twice.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [24]
+        include:
+          # The oldest and the newest Node in use, on the cheapest runner.
+          - os: ubuntu-latest
+            node: 22
+          - os: ubuntu-latest
+            node: 26
+    # Actions are pinned to a commit, not a tag: a tag can be moved to other code, a commit cannot.
+    # Dependabot (.github/dependabot.yml) proposes the next one, with the version in the comment.
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          # The job's token is not left in .git/config for every later step to find.
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      # No package's install script runs: none is needed (the native binaries arrive as optional
+      # dependencies), and an install script is where a compromised dependency acts first.
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      # Every installed package was signed by the registry it came from, and the ones published with
+      # provenance carry a valid attestation — a tarball swapped on the way would fail here.
+      - name: Registry signatures of the dependencies
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: npm audit signatures
+
+      - name: Type-check the agent and the UI suite
+        run: npx tsc --noEmit
+
+      - name: Type-check the console server
+        working-directory: console/server
+        run: npx tsc --noEmit
+
+      - name: Unit tests of the agent
+        run: npm test
+
+      - name: Unit tests of the console server
+        run: npm test -w console/server
+
+      - name: Build the console page
+        run: npm run build -w console/web
+
+      - name: The CLI starts and finds its data folder
+        shell: bash
+        env:
+          QA_COMPASS_HOME: ${{ runner.temp }}/qa-compass-home
+        run: |
+          node bin/qa-compass.mjs --help > /dev/null
+          node bin/qa-compass.mjs paths
+
+      # What an npm user gets: the tarball installed into an empty project, where npm hoists its
+      # dependencies beside it — a layout a clone never has. Packed, never published.
+      - name: The packed tarball installs and runs
+        shell: bash
+        env:
+          QA_COMPASS_HOME: ${{ runner.temp }}/qa-compass-home
+        run: |
+          npm pack --ignore-scripts
+          tarball="$PWD/$(ls qa-compass-*.tgz)"
+          mkdir ../pack-check && cd ../pack-check
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund --ignore-scripts "$tarball"
+          test -f node_modules/qa-compass/console/web/dist/index.html
+          test ! -e node_modules/qa-compass/automation
+          npx qa-compass --version
+          npx qa-compass setup:status > /dev/null
+          ! npx qa-compass ui 2> ui.err
+          grep -q "git clone" ui.err

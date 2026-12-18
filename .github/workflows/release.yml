@@ -1,0 +1,77 @@
+# Publishes qa-compass to npm when a version tag (v1.2.3) is pushed, through npm's trusted
+# publishing: no npm token exists anywhere. npmjs.com trusts this file, in this repository, in the
+# "npm" environment, and every version it publishes carries a provenance statement naming the
+# commit and the run it was built from (npm adds it by itself, from a public repository).
+#
+# Before the first release (see CONTRIBUTING.md): the package exists on npm, its trusted publisher
+# names this repository, release.yml and the environment "npm", and that environment on GitHub
+# requires your approval. Then a pushed tag waits for you before anything reaches the registry.
+name: Release
+
+on:
+  push:
+    # A plain version only: a pre-release published without --tag would become everyone's latest.
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: npm
+    permissions:
+      contents: read
+      # What npm's trusted publishing trades for a one-time publish credential.
+      id-token: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          # The whole history, to prove below that the tag is on main.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          # Built from what the lockfile names, never from a cache another workflow run wrote.
+          package-manager-cache: false
+
+      - name: The tag is on main and names the version being published
+        shell: bash
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main."; exit 1; }
+          tag="${GITHUB_REF_NAME#v}"
+          package=$(node -p "require('./package.json').version")
+          plugin=$(node -p "require('./.claude-plugin/plugin.json').version")
+          echo "tag $tag · package.json $package · .claude-plugin/plugin.json $plugin"
+          [ "$tag" = "$package" ] && [ "$tag" = "$plugin" ] || { echo "::error::The three versions differ."; exit 1; }
+
+      - name: npm can publish with trusted publishing (11.5.1 or newer)
+        shell: bash
+        run: |
+          npm --version
+          node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$(npm --version)" \
+            || { echo "::error::npm $(npm --version) cannot publish through trusted publishing."; exit 1; }
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Registry signatures of the dependencies
+        run: npm audit signatures
+
+      - name: Checks
+        run: |
+          npx tsc --noEmit
+          (cd console/server && npx tsc --noEmit)
+          npm test
+          npm test -w console/server
+
+      # prepack builds the console page; the tarball is what CI's tarball check installs.
+      - name: Publish
+        run: npm publish

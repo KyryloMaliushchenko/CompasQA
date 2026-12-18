@@ -1,0 +1,36 @@
+/* The last thing on the page, set off like the Environment section above it. */
+.feedback {
+  margin-top: var(--s6);
+  padding-top: var(--s5);
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+.feedback h2 {
+  margin: 0;
+}
+.feedback > .meta,
+.feedback > .notice {
+  margin: 0;
+}
+/* A field the width of the column, its label above it rather than beside it: a message is a
+   paragraph, not a folder id. */
+.feedback .feedback-field {
+  display: grid;
+  gap: var(--s1);
+  max-width: 48rem;
+}
+.feedback .feedback-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.feedback .feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+.feedback .feedback-count.over {
+  color: var(--failed);
+}

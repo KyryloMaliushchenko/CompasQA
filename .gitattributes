@@ -1,0 +1,5 @@
+# LF everywhere, the working copy included: scripts that edit tracked files match on "\n", and a
+# Windows checkout with core.autocrlf would otherwise hand them CRLF.
+* text=auto eol=lf
+*.png binary
+*.ico binary

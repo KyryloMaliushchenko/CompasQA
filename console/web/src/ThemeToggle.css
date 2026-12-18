@@ -1,0 +1,175 @@
+/* The day/night switch in the top bar.
+
+   Its colours are its own — a sky is a sky in either theme — so nothing here reads a palette
+   token except the focus ring. What it must not do is restyle itself when the page flips: the
+   switch IS the thing that flipped, and a control that changes shape under you while you click
+   it is how a toggle starts feeling broken. Only the sky, the orb and the stars move. */
+
+.theme-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+  cursor: pointer;
+  border-radius: 999px;
+  transition: transform 140ms ease;
+}
+/* The global ring squares itself off at 3px, which around a pill leaves four visible corners. */
+.theme-toggle:focus-visible {
+  border-radius: 999px;
+}
+.theme-toggle:active {
+  transform: scale(0.94);
+}
+
+.theme-toggle .sky {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 28px;
+  border-radius: 999px;
+  overflow: hidden;
+  /* A border rather than a shadow: this sits on the top bar in both themes, and a pale sky on a
+     pale bar needs an edge of its own to stay a control. */
+  border: 1px solid rgb(0 0 0 / 18%);
+  background: linear-gradient(180deg, #6fb7ff, #c3e3ff);
+  transition: background 420ms ease;
+}
+.theme-toggle.is-dark .sky {
+  background: linear-gradient(180deg, #0e1530, #2a3360);
+  border-color: rgb(255 255 255 / 20%);
+}
+.theme-toggle:hover .sky {
+  filter: brightness(1.07);
+}
+
+/* ---- The sun, which is also the moon ------------------------------------------------------- */
+
+.theme-toggle .orb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--brand-warm);
+  box-shadow: 0 0 8px 2px rgb(255 208 0 / 55%);
+  /* It overshoots and settles. The rotation is what makes it read as rolling rather than
+     sliding, and it is the only reason anyone will flip this switch twice. */
+  transform: translateX(0) rotate(0deg);
+  transition:
+    transform 560ms cubic-bezier(0.34, 1.56, 0.44, 1),
+    background 420ms ease,
+    box-shadow 420ms ease;
+}
+.theme-toggle.is-dark .orb {
+  transform: translateX(26px) rotate(360deg);
+  background: #e9edf7;
+  box-shadow: 0 0 8px 1px rgb(233 237 247 / 35%);
+}
+
+/* Craters: the shape, not the colour, is what says "moon" to anyone who cannot tell #f59e0b from
+   #e9edf7. They are nothing in the light theme, where the same circle is the sun. */
+.theme-toggle .crater {
+  position: absolute;
+  border-radius: 50%;
+  background: #c3cbdf;
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 300ms ease 160ms,
+    transform 300ms ease 160ms;
+}
+.theme-toggle .crater:nth-child(1) {
+  top: 4px;
+  left: 4px;
+  width: 6px;
+  height: 6px;
+}
+.theme-toggle .crater:nth-child(2) {
+  top: 11px;
+  left: 12px;
+  width: 4px;
+  height: 4px;
+}
+.theme-toggle.is-dark .crater {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ---- Stars --------------------------------------------------------------------------------- */
+
+/* Behind the moon's travel, so they come out of the half of the sky it has just left. */
+.theme-toggle .stars {
+  position: absolute;
+  inset: 0;
+}
+.theme-toggle .star {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px rgb(255 255 255 / 90%);
+  opacity: 0;
+  transform: scale(0.2);
+  transition:
+    opacity 260ms ease,
+    transform 260ms ease;
+}
+.theme-toggle .star:nth-child(1) {
+  top: 7px;
+  left: 9px;
+  width: 3px;
+  height: 3px;
+}
+.theme-toggle .star:nth-child(2) {
+  top: 16px;
+  left: 17px;
+  width: 2px;
+  height: 2px;
+}
+.theme-toggle .star:nth-child(3) {
+  top: 5px;
+  left: 19px;
+  width: 2px;
+  height: 2px;
+}
+/* Staggered, so three dots arriving read as a sky coming out rather than as one flicker. */
+.theme-toggle.is-dark .star {
+  opacity: 1;
+  transform: scale(1);
+  animation: theme-twinkle 2.6s ease-in-out infinite;
+}
+.theme-toggle.is-dark .star:nth-child(1) {
+  transition-delay: 220ms;
+  animation-delay: 0.6s;
+}
+.theme-toggle.is-dark .star:nth-child(2) {
+  transition-delay: 330ms;
+  animation-delay: 1.5s;
+}
+.theme-toggle.is-dark .star:nth-child(3) {
+  transition-delay: 420ms;
+  animation-delay: 1s;
+}
+
+@keyframes theme-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.3;
+  }
+}
+
+/* The whole performance is optional. What is not optional is that the switch still switches. */
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle,
+  .theme-toggle .sky,
+  .theme-toggle .orb,
+  .theme-toggle .crater,
+  .theme-toggle .star {
+    transition: none;
+    animation: none;
+  }
+}

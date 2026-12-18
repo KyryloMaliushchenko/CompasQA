@@ -1,0 +1,28 @@
+# Proposes dependency and action updates as pull requests, which CI checks and a person merges.
+# A new release waits a week before it is proposed: a hijacked package is usually caught and pulled
+# within days, and a week costs nothing for a tool like this one. Security fixes are not held back.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      # One pull request for the week's minor and patch updates; a major one gets its own.
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The workflows pin each action to a commit (.github/workflows/*.yml); this keeps the pins current,
+  # commit and version comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

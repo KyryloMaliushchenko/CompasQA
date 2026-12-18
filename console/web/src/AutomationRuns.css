@@ -1,0 +1,149 @@
+/* The UI suite's last runs, in the Environment section: a card like the baselines', since it is
+   one more thing about the product rather than about a story. */
+.environment .automation-runs {
+  margin: 0 0 var(--s4);
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  scroll-margin-top: 6rem;
+}
+.automation-runs > .head {
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+.automation-runs > .head h3 {
+  margin: 0;
+}
+.automation-runs .notice {
+  margin-top: 0;
+}
+.automation-runs .notice p {
+  margin: 0;
+}
+.automation-runs .notice.blocked strong {
+  color: var(--text);
+}
+
+/* Seven runs side by side, newest first; they wrap rather than scroll, so the oldest is never
+   hidden off the edge on a narrow screen. */
+.automation-runs .run-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--s2);
+  list-style: none;
+  margin: 0 0 var(--s3);
+  padding: 0;
+}
+.automation-runs .run-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  /* The verdict's colour as a stripe, for the eye running along the strip; the badge inside says
+     the same in words. */
+  border-left-width: 4px;
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.automation-runs .run-tile.done {
+  border-left-color: var(--done);
+}
+.automation-runs .run-tile.failed {
+  border-left-color: var(--failed);
+}
+.automation-runs .run-tile.missing {
+  border-left-color: var(--missing);
+}
+.automation-runs .run-tile.todo {
+  border-left-color: var(--border-strong);
+}
+.automation-runs .run-tile:hover {
+  border-color: var(--accent);
+}
+.automation-runs .run-tile[aria-pressed='true'] {
+  background: var(--surface-2);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.automation-runs .run-tile .when {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+/* Not `.where`: that is the shared where-to-run block in index.css, and it drew this as a button. */
+.automation-runs .run-tile .run-env {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+.automation-runs .run-tile .meta {
+  font-size: 0.75rem;
+}
+
+.automation-runs .run-detail > .meta:first-child {
+  margin: 0 0 var(--s2);
+}
+.automation-runs .run-detail .counts {
+  margin-bottom: var(--s3);
+}
+
+.automation-runs .run-failures {
+  list-style: none;
+  margin: 0 0 var(--s3);
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+.automation-runs .failure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+.automation-runs .failure-head strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.automation-runs .run-failures .meta {
+  margin: var(--s1) 0 0;
+}
+
+.automation-runs .run-skipped {
+  margin-bottom: var(--s2);
+}
+.automation-runs .run-skipped summary {
+  cursor: pointer;
+}
+.automation-runs .run-skipped ul {
+  margin: var(--s2) 0 0;
+  padding-left: var(--s5);
+}
+
+.automation-runs .live-run {
+  margin-bottom: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface-2);
+}
+.automation-runs .live-run p {
+  margin: 0;
+}
+.automation-runs .live-run progress {
+  display: block;
+  width: 100%;
+  margin-top: var(--s2);
+  accent-color: var(--accent);
+}
+.automation-runs .live-failing {
+  margin: var(--s2) 0 0;
+  padding-left: var(--s5);
+}

@@ -1,0 +1,562 @@
+/* Every colour is one declaration holding both themes: light-dark() resolves against the used
+   `color-scheme`, so the theme switch below is two lines rather than a second copy of this list.
+   It used to be a copy, in a @media block — and a palette written down twice is the same bug as a
+   class defined twice, which this stylesheet has already been bitten by four times. */
+:root {
+  --text: light-dark(#1e2530, #c9cbd1);
+  --text-muted: light-dark(#5b6370, #9ca3af);
+  --text-h: light-dark(#1e2530, #f3f4f6);
+  --bg: light-dark(#f1f3f7, #131419);
+  --surface: light-dark(#fff, #1f2028);
+  /* A second surface, for a panel inside a card — a stage, a baseline, a picked row. Without one,
+     everything nests on the same white and the structure has to be carried by borders alone. */
+  --surface-2: light-dark(#f7f8fb, #252630);
+  --border: light-dark(#dcdfe4, #2e303a);
+  --border-strong: light-dark(#c3ccd8, #41434f);
+  --accent: light-dark(#0f766e, #5eead4);
+  /* What goes on top of a filled accent button. 5.5:1 in light; the dark theme's accent is a pale
+     teal, so there it flips to near-black (12.7:1) rather than staying white and failing. */
+  --accent-ink: light-dark(#fff, #0b1220);
+  --accent-soft: light-dark(#e6f4f2, rgb(94 234 212 / 14%));
+  /* Accent text on the soft accent of a hovered button: the accent itself is 4.84:1 there in the
+     light theme — a pass by a margin one tint away from failing. 5.6:1. */
+  --accent-on-soft: light-dark(#0d6b63, #5eead4);
+  --brand-warm: #f59e0b;
+  --done: light-dark(#166534, #86efac);
+  --done-bg: light-dark(#dcfce7, rgb(34 197 94 / 15%));
+  --progress: light-dark(#1e40af, #93c5fd);
+  --progress-bg: light-dark(#dbeafe, rgb(59 130 246 / 15%));
+  --todo: light-dark(#374151, #d1d5db);
+  --todo-bg: light-dark(#f3f4f6, rgb(156 163 175 / 15%));
+  --missing: light-dark(#92400e, #fcd34d);
+  --missing-bg: light-dark(#fef3c7, rgb(245 158 11 / 15%));
+  --failed: light-dark(#991b1b, #fca5a5);
+  --failed-bg: light-dark(#fee2e2, rgb(239 68 68 / 15%));
+  /* A shadow is not a colour, so only its two colours go through light-dark(). */
+  --shadow-near: light-dark(rgb(15 23 42 / 6%), rgb(0 0 0 / 30%));
+  --shadow-far: light-dark(rgb(15 23 42 / 6%), rgb(0 0 0 / 25%));
+  --shadow: 0 1px 2px var(--shadow-near), 0 4px 16px var(--shadow-far);
+
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  /* One rhythm for the whole page. Spacing picked off this scale reads as deliberate; spacing
+     picked per component reads as nine people editing nine files, which is what it was. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --r-control: 6px;
+  --r-panel: 10px;
+
+  /* One knob for the whole page. Every size in this repository is in rem against this, so a
+     comfortable reading size is this number and nothing else — not twenty px values to chase.
+     A rem here would be circular (it resolves against the root's own size), hence px. */
+  font-size: 17px;
+  font-family: var(--sans);
+  line-height: 1.5;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* Which theme is on, in one declaration each: `color-scheme` is what every light-dark() above
+   resolves against, and it also tells the browser which scrollbars and form controls to draw.
+   `data-theme` is set by ThemeToggle, and by the inline script in index.html before the first
+   paint — a browser that has never been clicked here carries no attribute and follows the
+   operating system, which is what this page did before the switch existed. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  border-top: 4px solid var(--brand-warm);
+}
+
+* {
+  /* Padding is part of the box everywhere, so a panel with padding never overflows its column.
+     Every horizontal scrollbar this page has ever grown came from a box that forgot. */
+  box-sizing: border-box;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--text-h);
+  line-height: 1.25;
+  margin: 0;
+}
+h1 {
+  font-size: 1.25rem;
+}
+h2 {
+  font-size: 1.375rem;
+}
+/* A stage title. It used to be 0.8125rem uppercase grey — quieter than the body text underneath
+   it, which left the card's five sections less visible than any sentence inside them. */
+h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+h4 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* One ring, everywhere, so keyboard focus is never the thing a component forgot. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+input,
+button,
+select,
+textarea {
+  font: inherit;
+}
+
+/* Text people read, as opposed to data they scan. Past about 80 characters the eye loses the
+   start of the next line, and this page is 1100px wide for the sake of its tables. */
+.prose {
+  max-width: 74ch;
+}
+
+/* ---- Actions ------------------------------------------------------------------------------
+
+   Three levels, and the level says what it costs — a tester has to tell them apart without
+   reading the label:
+
+     .action.primary  filled    writes to Jira or QMetry, or spends your Claude limits
+     .action          outlined  does something, but writes nothing and costs nothing:
+                                opens a report or a story, searches QMetry's folders
+     .action.ghost    dashed    produces nothing at all: a dry run, a command copied for elsewhere
+
+   Until this existed, "Run analysis" — minutes of a model and the viewer's own limits — looked
+   exactly like "Open report", which opens a local file.
+
+   One definition. It used to be two — `.stage .action` in AnalysisStage.css and `.environment
+   .action` in Environment.css — identical when written and already drifted by the time anyone
+   looked: only the first had a :disabled state, so a dead button in the Environment section was
+   still accent-coloured and still looked clickable. */
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 7px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  max-width: 100%;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.action:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+}
+/* On a phone a label longer than the column ("Comment the result on PROJ-5009") ran out of its
+   own capped box and pushed the page to 471px at 375. It wraps there instead. */
+@media (max-width: 560px) {
+  .action {
+    white-space: normal;
+  }
+}
+
+.action.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.action.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.action.ghost {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.action.ghost:hover {
+  color: var(--accent-on-soft);
+  border-color: var(--accent);
+}
+
+/* A button that cannot act has to look like it: "Create" in the accent colour beside an empty
+   folder field reads as a button that was pressed and ignored. */
+.action:disabled {
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-color: var(--border);
+  filter: none;
+  cursor: not-allowed;
+}
+.action.primary:disabled {
+  background: var(--surface-2);
+}
+.action code {
+  font-family: var(--mono);
+  color: var(--text);
+  /* A copied command is the content of the button, not its label. It wraps inside the button
+     rather than pushing it past the edge of a narrow column — and it is never truncated, because
+     what you are about to put on the clipboard is the one thing worth reading here. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin: var(--s3) 0 0;
+}
+
+/* ---- Surfaces ------------------------------------------------------------------------------ */
+
+/* A box inside a card: one stage, one baseline, one ticket of a demo plan. */
+.panel {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+/* The heading row of a section or a stage: a title on the left, facts beside it, and the one
+   action that matters pushed to the end. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin-bottom: var(--s3);
+}
+.head .spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ---- Text and status ----------------------------------------------------------------------- */
+
+/* Secondary text, wherever it appears. The colour lives here rather than in IssueCard.css because
+   .meta is used by every section, inside the card and outside it — scoped to the card it silently
+   became body text in the first section that was not one. */
+.meta {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* Badges appear in the card and in the overview: colour by Jira's status category or by a fixed
+   vocabulary (QMetry results), never by a status name a team chose. */
+.badge {
+  display: inline-block;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.badge.done {
+  color: var(--done);
+  background: var(--done-bg);
+  border-color: transparent;
+}
+.badge.progress {
+  color: var(--progress);
+  background: var(--progress-bg);
+  border-color: transparent;
+}
+.badge.todo {
+  color: var(--todo);
+  background: var(--todo-bg);
+  border-color: transparent;
+}
+.badge.missing {
+  color: var(--missing);
+  background: var(--missing-bg);
+  border-color: transparent;
+}
+.badge.failed {
+  color: var(--failed);
+  background: var(--failed-bg);
+  border-color: transparent;
+}
+
+/* A fact in a heading row — "saved 28 Oct", "14 linked", "3 of 4 runnable here". Flatter than a
+   badge on purpose: a badge carries a status from Jira or QMetry and has a colour that means
+   something, while a chip is just a number the page counted. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.chip {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.chip + .chip::before {
+  content: '·';
+  margin-right: var(--s2);
+  color: var(--border-strong);
+}
+
+/* Something the reader has to take in before they act. Never only a colour: every notice says
+   its point in words, and the ones that warn carry a badge as well. */
+.notice {
+  margin-top: var(--s4);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-panel);
+  background: var(--missing-bg);
+  font-size: 0.875rem;
+}
+.notice.calm {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+/* ---- Fields -------------------------------------------------------------------------------- */
+
+/* A labelled text field: the QMetry folder, a cycle's name, the tickets a demo covers.
+
+   Here rather than in a stage's stylesheet because the Environment section has them too, and
+   while this was `.stage .folder` the fields there rendered as raw browser defaults — no border
+   radius, no padding, the label at full body size and not reading as a label at all. */
+.folder {
+  display: inline-flex;
+  /* A label, a select and a box do not fit in one line of a phone: unwrapped, Demo check's rows
+     pushed the page to 454px at 375. */
+  flex-wrap: wrap;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 0.875rem;
+  /* The label names the field. Without this it is body text sitting next to a box, which is how
+     a field ends up looking like decoration that does nothing. */
+  font-weight: 600;
+}
+.folder input,
+.folder select,
+/* A question is longer than a folder id, so the field is sometimes a textarea. It belongs in the
+   same rule as the others: a second block that happens to look the same is how this stylesheet
+   has drifted four times already. */
+.folder textarea {
+  /* What was typed is a value, not emphasis, so it does not inherit the label's weight. */
+  font-weight: 400;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--text);
+  min-width: 0;
+}
+.folder textarea {
+  /* A textarea does not inherit the page's font, and left alone it renders in the browser's
+     monospace default — which reads as a code box, not as somewhere to write a sentence. */
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.45;
+  resize: vertical;
+}
+.folder input:hover,
+.folder select:hover,
+.folder textarea:hover {
+  border-color: var(--accent);
+}
+
+/* Said to a screen reader and not shown: the word behind a mark that is only a colour or a shape.
+   Three components wrote this out privately before it was here (the pipeline's state, the story
+   bar's, the header's); anything new uses this one rather than making a fourth copy. */
+.read-out {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Handed-over commands ------------------------------------------------------------------ */
+
+/* SkillCommands: one command per line, with the reason to run it beside it, and the field for
+   the argument the page cannot know (which tickets a demo covers).
+
+   Here rather than in a host's stylesheet because one component should not be styled twice. It
+   was written out in full in both AnalysisStage.css and Environment.css — the duplicate kept the
+   two in step only for as long as nobody edited one of them. */
+details.skills {
+  margin-top: var(--s3);
+}
+details.skills > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+details.skills ul {
+  list-style: none;
+  margin: var(--s3) 0 0;
+  padding: 0;
+}
+details.skills li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--border);
+}
+/* Every row reads the same way: the controls, then what the skill does, then the note. Letting
+   them share one line put one row's Run button at the end of a sentence and the next row's on a
+   line of its own — so no two rows had their buttons in the same place. */
+details.skills li .meta {
+  order: 2;
+  flex-basis: 100%;
+}
+details.skills li .answered {
+  order: 3;
+  flex-basis: 100%;
+}
+/* The reason a command has no Run button, on its own line: it is longer than whatever it sits
+   beside and it is the answer to "where is the button", not a footnote to the description. */
+.hand-off {
+  display: block;
+  margin: var(--s2) 0 0;
+  padding-left: var(--s3);
+  border-left: 2px solid var(--border);
+  font-size: 0.8125rem;
+}
+details.skills li .hand-off {
+  order: 4;
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Where a handed-over command has to be pasted. It is the part that is not guessable, so it is
+   its own block rather than a clause in the sentence above it.
+
+   Unprefixed and here, like .meta and .badge, because it is shared: it sits in a stage's Skills
+   block and directly in the Environment section, which hands over commands outside one. */
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s4);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-panel);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+.where > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.where code {
+  font-family: var(--mono);
+  color: var(--text);
+  word-break: break-all;
+}
+
+/* The agent's own words, as it printed them — the cycle dry run saying which plan it would reuse,
+   the sub-task run saying what it created and what it left alone. Paraphrasing any of that in the
+   page's voice would be a second, worse source of truth. */
+.preview {
+  margin: var(--s2) 0 0;
+  padding: var(--s3) var(--s4);
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 0.8125rem/1.5 var(--mono);
+  white-space: pre-wrap;
+}
+
+/* A key to press, wherever a shortcut is named. */
+kbd {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  padding: 1px 5px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ---- View transitions (viewTransition.ts) ------------------------------------------------- */
+
+/* The story key is the thread through a switch: from the list, into "Opening …", into the card's
+   header. One element per state carries the name; while a key is carried in from a list, the one
+   left behind on screen gives it up (`data-transition-from`, set for that one snapshot). */
+.issue-card .story-key,
+.lookup-state .transition-key {
+  display: inline-block;
+  view-transition-name: story-key;
+}
+:root[data-transition-from='list'] .issue-card .story-key,
+:root[data-transition-from='list'] .lookup-state .transition-key {
+  view-transition-name: none;
+}
+::view-transition-group(story-key) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The rest of the page crossfades, quickly: it is the key that should be seen to move. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ---- Dialogs -------------------------------------------------------------------------------- */
+
+/* A modal box — the command palette and the shortcut list. Near the top rather than centred: the
+   palette's list grows downwards as it is typed into, and a box that recentres itself on every
+   keystroke jumps under the eyes. */
+.dialog {
+  width: min(40rem, calc(100vw - 2 * var(--s4)));
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 30%);
+}
+.dialog::backdrop {
+  background: rgb(16 35 58 / 35%);
+}

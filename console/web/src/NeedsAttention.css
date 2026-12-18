@@ -1,0 +1,76 @@
+/* The reminder, at the top of the rail: the first thing read on a page opened in the morning.
+   Same card as the list below it, so the rail reads as one column rather than two designs. */
+.attention {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.attention h3 {
+  margin: 0 0 var(--s3);
+}
+.attention .count {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.attention .hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.attention ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s1);
+}
+/* A row is the key and the fact on one line where there is room, wrapping under it where there
+   is not — never truncated: the fact is the whole content of the row. */
+.attention li button {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s2);
+  padding: var(--s2) var(--s3);
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.attention li button:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+.attention-key {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.attention-fact {
+  min-width: 0;
+  font-size: 0.875rem;
+}
+.attention-more {
+  margin-top: var(--s2);
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.attention-more:hover {
+  border-color: var(--accent);
+}

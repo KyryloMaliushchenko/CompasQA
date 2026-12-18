@@ -1,0 +1,17 @@
+{
+  "name": "qa-compass",
+  "displayName": "QA Compass",
+  "version": "0.1.0",
+  "description": "QA skills for Jira stories: testability reviews with the open questions for the BA, test case design, test cycles and run reports, bug reports, acceptance criteria. Needs the qa-compass CLI (npm install -g qa-compass).",
+  "author": {
+    "name": "Kyrylo Maliushchenko",
+    "url": "https://github.com/KyryloMaliushchenko"
+  },
+  "homepage": "https://github.com/KyryloMaliushchenko/CompasQA#readme",
+  "repository": "https://github.com/KyryloMaliushchenko/CompasQA",
+  "license": "MIT",
+  "keywords": ["qa", "testing", "test-cases", "jira", "test-management", "qmetry", "test-design"],
+  "icon": "./.claude-plugin/icon.png",
+  "skills": ["./.claude/skills/"],
+  "hooks": "./.claude-plugin/hooks.json"
+}

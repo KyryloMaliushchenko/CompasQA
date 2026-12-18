@@ -1,0 +1,105 @@
+/* Zero height in the flow and sticky, so the bar rides along under the top bar without ever
+   pushing the card down when it appears. */
+.story-bar-holder {
+  position: sticky;
+  z-index: 15;
+  height: 0;
+}
+.story-bar {
+  position: absolute;
+  top: 0;
+  left: calc(var(--s5) * -1);
+  right: calc(var(--s5) * -1);
+  display: flex;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  padding: var(--s2) var(--s5);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 16px var(--shadow-far);
+  font-size: 0.8125rem;
+  animation: story-bar-in 0.18s ease-out both;
+}
+@keyframes story-bar-in {
+  from {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+.story-bar-key {
+  font-family: var(--mono);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.story-bar-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+.story-bar ol {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.story-bar li a {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.story-bar li a:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.story-bar li.done a {
+  border-color: color-mix(in srgb, var(--done) 45%, transparent);
+}
+.story-bar li.partial a {
+  border-color: color-mix(in srgb, var(--missing) 55%, transparent);
+}
+/* The fact is in the tooltip and read out; the chip itself stays short. */
+.story-bar-state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* A phone has room for the key and the four marks, not for the summary or the labels. */
+@media (max-width: 720px) {
+  .story-bar {
+    left: calc(var(--s4) * -1);
+    right: calc(var(--s4) * -1);
+    padding: var(--s2) var(--s4);
+  }
+  .story-bar-summary {
+    display: none;
+  }
+  .story-bar ol {
+    margin-left: auto;
+  }
+  .story-bar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-bar {
+    animation: none;
+  }
+}

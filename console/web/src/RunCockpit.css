@@ -1,0 +1,132 @@
+/* Its own line under the run's controls, whatever row they sit in. */
+.run-cockpit,
+.run-cockpit-done {
+  flex-basis: 100%;
+  /* A flex item will not shrink below its content by default, and the one-line thought is as wide
+     as the whole sentence: without this a phone scrolled to 849px. */
+  min-width: 0;
+}
+.run-cockpit {
+  margin-top: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+.run-cockpit-done {
+  margin: var(--s1) 0 0;
+}
+.run-cockpit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+}
+.run-cockpit-clock {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.run-cockpit-head > .meta:last-child {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+.run-cockpit-bar {
+  height: 6px;
+  margin: var(--s2) 0 var(--s3);
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.run-cockpit-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 1s linear;
+}
+/* No estimate, or past every earlier run: it is waiting, and looks it — stripes moving, no length. */
+.run-cockpit-bar.waiting > span {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent) 0 8px,
+    color-mix(in srgb, var(--accent) 55%, transparent) 8px 16px
+  );
+  background-size: 22.6px 22.6px;
+  animation: run-cockpit-stripes 0.8s linear infinite;
+}
+@keyframes run-cockpit-stripes {
+  to {
+    background-position: 22.6px 0;
+  }
+}
+
+.run-cockpit-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* Scoped through .run-cockpit: `.stage li` would otherwise make each row a loose flex line. */
+.run-cockpit .run-cockpit-steps li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  gap: var(--s2);
+  align-items: baseline;
+  padding: 2px 0;
+}
+.run-cockpit-steps .done .mark {
+  color: var(--done);
+}
+.run-cockpit-steps .current {
+  font-weight: 600;
+}
+.run-cockpit-steps .current .mark {
+  display: inline-block;
+  color: var(--accent);
+  animation: run-cockpit-spin 1.2s linear infinite;
+}
+@keyframes run-cockpit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.run-cockpit-steps .meta {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+}
+
+/* One line of what it is thinking; the whole of it is in the tooltip. */
+.run-cockpit-thought {
+  margin: var(--s2) 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.run-cockpit-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin-top: var(--s3);
+}
+.run-cockpit-foot .action {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-cockpit-bar > span {
+    transition: none;
+  }
+  .run-cockpit-bar.waiting > span,
+  .run-cockpit-steps .current .mark {
+    animation: none;
+  }
+}

@@ -1,0 +1,69 @@
+.product-menu {
+  position: relative;
+  display: flex;
+}
+
+/* The mark is the button, so the button adds nothing of its own until it is hovered or focused. */
+.product-button {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+.product-button:hover,
+.product-button[aria-expanded='true'] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.product-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.product-environments {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  min-width: 15rem;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+}
+.product-environments a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+}
+.product-environments a:hover,
+.product-environments a:focus-visible {
+  background: var(--todo-bg);
+}
+.product-environments .name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.product-environments .meta {
+  font-size: 0.8125rem;
+}
+
+/* A product without a mark is its name, set like one: the same height, so the header does not jump. */
+.product-name {
+  display: inline-flex;
+  align-items: center;
+  height: 2rem;
+  padding: 0 var(--s2);
+  font-weight: 700;
+}

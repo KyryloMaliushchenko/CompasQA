@@ -1,0 +1,100 @@
+/* The way in, in the top bar: it says the shortcut, because a shortcut nobody has been told about
+   is a feature nobody has. */
+.palette-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 5px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.palette-open:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+/* A phone has no Ctrl key to press, and the hint broke the button over two lines. */
+@media (max-width: 560px) {
+  .palette-open kbd {
+    display: none;
+  }
+}
+
+.palette-body > input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--s4);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+.palette-body > input:focus-visible {
+  outline: none;
+}
+.palette ul {
+  list-style: none;
+  margin: 0;
+  padding: var(--s2);
+  max-height: min(26rem, 55vh);
+  overflow-y: auto;
+}
+.palette li[role='option'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'label does'
+    'detail does';
+  align-items: center;
+  column-gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-control);
+  cursor: pointer;
+}
+.palette li[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+.palette-label {
+  grid-area: label;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-detail {
+  grid-area: detail;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The same three levels as the page's buttons, in miniature: solid outline opens something, a
+   dashed one only copies. Nothing filled — nothing in here writes. */
+.palette-does {
+  grid-area: does;
+  font-size: 0.75rem;
+  padding: 1px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.palette-does.ghost {
+  border-style: dashed;
+}
+.palette-empty {
+  padding: var(--s3);
+  color: var(--text-muted);
+}
+.palette-foot {
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  border-top: 1px solid var(--border);
+}

@@ -1,0 +1,102 @@
+/* The viewer's own open QA work, in the rail beside the card. It is a work queue: the thing you
+   look at when you are not already looking at a story, so it lives where you can always see it
+   rather than below however tall the open card happens to be. */
+.my-stories {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.my-stories-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+.my-stories .count {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.my-stories .refresh {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.my-stories .refresh:hover {
+  border-color: var(--accent);
+}
+.my-stories .refresh:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.my-stories .hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.my-stories ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2);
+}
+.my-stories li button {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s3);
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+.my-stories li button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.my-stories .row-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+.my-stories .row-key {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+/* Two lines of the summary, then an ellipsis: in a rail one line is rarely enough to tell two
+   stories of the same epic apart, and the full text is in the button's title. */
+.my-stories .row-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+.my-stories .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+.my-stories .chips .badge {
+  font-size: 0.75rem;
+  padding: 1px 7px;
+}
