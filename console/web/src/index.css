@@ -558,5 +558,5 @@ kbd {
   box-shadow: 0 20px 60px rgb(0 0 0 / 30%);
 }
 .dialog::backdrop {
-  background: rgb(16 35 58 / 35%);
+  background: rgb(15 23 42 / 35%);
 }
