@@ -48,6 +48,8 @@ export interface TestManagement {
     createCases: boolean
     readRuns: boolean
     createCycles: boolean
+    /** One cycle's results reported on the story — the Report run button. */
+    reportRuns: boolean
     automationFlow: boolean
   }
 }

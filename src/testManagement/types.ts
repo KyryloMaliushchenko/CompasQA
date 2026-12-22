@@ -1,4 +1,5 @@
 import type { RetestEntry, StoryRunCycle } from "../storyRuns.js";
+import type { ResultOutcome } from "./results.js";
 
 /**
  * A project's test management tool, as the rest of QA Compass sees it: what it is called, what QA
@@ -21,6 +22,8 @@ export interface TestManagementCapabilities {
   readRuns: boolean;
   /** Building a cycle out of chosen test cases. */
   createCycles: boolean;
+  /** One cycle's full results read and reported on the story, with the run report attached. */
+  reportRuns: boolean;
   /** The automation flow — proposed, approved, automated — kept in a field of the test case. */
   automationFlow: boolean;
 }
@@ -61,6 +64,11 @@ export interface StoryRunsReport {
   casesExecuted: number;
   bugs: StoryRunBug[];
   retest: RetestEntry[];
+  /**
+   * What each result name in this report means: pass, fail, blocked, not-run or other. The names
+   * are the tool's own and differ per tool, so a reader judges and colours by these, never by a name.
+   */
+  outcomes: Record<string, ResultOutcome>;
 }
 
 export interface TestManagementAdapter {

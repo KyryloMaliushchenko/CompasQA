@@ -408,8 +408,9 @@ a `CLAUDE_PATH` that points at no file stops the server, since it is a typo.
 - **A closed bug with its case still red is listed, not judged** (`RetestQueue.tsx`, the agent's
   `retest`). Which bug is done is Jira's status category, never a list of status names — one real
   project has Closed, Cancelled, UAT DONE and QA Done. Each entry shows the case's results in its other cycles
-  beside it rather than being dropped for a Pass there: with no execution dates from QMetry, that
-  Pass may be the retest or may predate the bug, and only a person can tell. The one thing said in
+  beside it rather than being dropped for a pass there: with no execution dates in the results, that
+  pass may be the retest or may predate the bug, and only a person can tell. Which result is a pass
+  is the agent's `outcomes`, never the word. The one thing said in
   words is "fails in every cycle it is in", because it is a plain fact about the chips next to it;
   those entries sort first. A cancelled bug stays in the list on purpose — the case is still red,
   and somebody has to decide whether the case or the bug was wrong.
@@ -518,9 +519,11 @@ a `CLAUDE_PATH` that points at no file stops the server, since it is a typo.
   cycle that exists and has executed nothing — the same "Not Executed is not a pass" trap the run
   report makes the viewer read, one step earlier. `partial` also holds until **every** case has run
   somewhere, counted per case (the agent's `casesExecuted`): summing the cycles once ticked
-  a story green as "40 executed" with 25 of its 120 cases ever run. With no execution dates from
-  QMetry, a Fail or Blocked in any cycle keeps it unticked too, rather than guessing which result
-  is the latest. The marker, the colour **and** a word all carry
+  a story green as "40 executed" with 25 of its 120 cases ever run. With no execution dates in the
+  results, a fail or blocked result in any cycle keeps it unticked too, rather than guessing which
+  result is the latest — and so does a result the tool's vocabulary does not know (`other`, for
+  example one still in progress), which is not a pass. The fact names those results in the tool's
+  own words, failures first. The marker, the colour **and** a word all carry
   the state; the word is visually hidden but read out, because a coloured stripe says nothing to
   someone who cannot see it.
 - **A saved analysis says when the requirements moved on after it** (`ChangedRequirements.tsx`,
@@ -602,7 +605,8 @@ a `CLAUDE_PATH` that points at no file stops the server, since it is a typo.
   app. `document.title` has one writer: the page sets the base with `setTabTitle`, the module adds
   the mark. The icon is the console's own (`public/favicon.svg`), drawn again with the dot in code.
 - **The page celebrates one fact, once** (`celebrate.ts`, `allGreen` in `testRuns.ts`): every case
-  of the story has run, nothing anywhere is Fail or Blocked, no bug is still open. That is stricter
+  of the story has run, every result anywhere is a pass (or not run in a cycle where the case ran
+  elsewhere), no bug is still open. That is stricter
   than the pipeline's `done` on purpose — a burst over a story with an open bug would be the page
   flattering the run, the thing it exists not to do. Once per story per browser (localStorage,
   validated, capped), from the Test runs tile, on a canvas that ignores the pointer and removes
@@ -827,7 +831,10 @@ The story's `priority` from `jira:issue` is proposed as the cycle's, but only wh
 one of QMetry's four — this page invents no mapping between the two vocabularies. QMetry's own
 keys (`PROJ-TR-12`, `PROJ-TC-…`, `PROJ-TP-…`) are not Jira issue keys, so they have their own
 check, `isQmetryKey`. Badge colours come from Jira's status category, never from status names,
-and from QMetry's execution results (Pass / Fail / Blocked / Not Executed, a fixed vocabulary);
+and from a run result's outcome (`outcomes` in `runs:story`: pass, fail, blocked, not-run, other —
+the names themselves are the tool's own, so a page that coloured `Pass` would leave another tool's
+`PASSED` grey); the one cycle's run report, which only QMetry gives (`can.reportRuns`), still
+colours QMetry's own four names (`RESULT_CLASS`);
 QMetry statuses of cases and cycles have no category and stay uncoloured. A missing QA sub-task
 is flagged — and offered — only where the project keeps the convention.
 

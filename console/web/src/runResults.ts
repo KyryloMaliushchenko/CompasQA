@@ -1,8 +1,9 @@
 // The part of the agent's qmetry:cycle-results output this page reads.
 
 /**
- * QMetry's execution results are a fixed vocabulary, unlike status names, so they can carry colour
- * — one map for every place that shows them. Each result has its own: Blocked used to share Not
+ * QMetry's built-in execution results, coloured for the run report of one cycle (`reportRuns`).
+ * The story's runs are coloured by outcome instead (testRuns.ts), because there the names are
+ * whichever tool's. Each result has its own: Blocked used to share Not
  * Executed's grey, so a blocked run looked like one nobody had started, and Fail shared the amber
  * of "not found".
  */

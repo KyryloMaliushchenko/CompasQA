@@ -1,9 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retestQueue, summariseStoryRuns } from "./storyRuns.js";
-import type { QMetryTestCaseCycle } from "./skills/qmetry.js";
+import { retestQueue as retestQueueIn, summariseStoryRuns as summariseIn, type CaseCycle } from "./storyRuns.js";
+import { QMETRY_RESULTS, resultVocabulary } from "./testManagement/results.js";
 
-const cycle = (key: string, executionResult: string | null): QMetryTestCaseCycle => ({
+// The cases below are written in QMetry's words; the last tests use another tool's.
+const summariseStoryRuns = (caseCycles: Parameters<typeof summariseIn>[0]) => summariseIn(caseCycles, QMETRY_RESULTS);
+const retestQueue = (caseCycles: Parameters<typeof retestQueueIn>[0], bugs: Parameters<typeof retestQueueIn>[1]) =>
+  retestQueueIn(caseCycles, bugs, QMETRY_RESULTS);
+
+const cycle = (key: string, executionResult: string | null): CaseCycle => ({
   id: `id-${key}`,
   key,
   summary: `Cycle ${key}`,
@@ -119,4 +124,60 @@ test("a case re-run in the same cycle counts by the result it has, not the empty
   );
   assert.equal(queue.length, 1);
   assert.deepEqual(queue[0]!.elsewhere, []);
+});
+
+test("every result name the report shows comes with its outcome", () => {
+  const runs = summariseStoryRuns([
+    { testCaseKey: "PROJ-TC-1", cycles: [cycle("PROJ-TR-1", "Pass"), cycle("PROJ-TR-2", "Work In Progress")] },
+    { testCaseKey: "PROJ-TC-2", cycles: [cycle("PROJ-TR-1", null), cycle("PROJ-TR-2", "Blocked")] },
+  ]);
+  assert.deepEqual(runs.outcomes, {
+    Pass: "pass",
+    "Work In Progress": "other",
+    "Not Executed": "not-run",
+    Blocked: "blocked",
+  });
+});
+
+// Another tool's words, invented here: the code must not know any tool's names.
+const OTHER_TOOL = resultVocabulary("TODO", { PASSED: "pass", FAILED: "fail", ABORTED: "blocked" });
+
+test("another tool's names are kept as they are and judged by their outcome", () => {
+  const caseCycles = [
+    { testCaseKey: "PROJ-T-1", cycles: [cycle("PROJ-E-1", "FAILED"), cycle("PROJ-E-2", "PASSED")] },
+    { testCaseKey: "PROJ-T-2", cycles: [cycle("PROJ-E-1", null)] },
+    { testCaseKey: "PROJ-T-3", cycles: [cycle("PROJ-E-1", "RETEST NEEDED")] },
+  ];
+  const runs = summariseIn(caseCycles, OTHER_TOOL);
+  assert.deepEqual(runs.cycles[0]!.byResult, [
+    { name: "FAILED", count: 1 },
+    { name: "RETEST NEEDED", count: 1 },
+    { name: "TODO", count: 1 },
+  ]);
+  // A result nobody configured here still means somebody ran the case, so it counts as run.
+  assert.equal(runs.casesExecuted, 2);
+  assert.equal(runs.outcomes["RETEST NEEDED"], "other");
+  assert.equal(runs.outcomes["TODO"], "not-run");
+
+  const queue = retestQueueIn(
+    caseCycles,
+    [
+      bug("PROJ-95", "done", [
+        { cycle: "PROJ-E-1", testCaseKey: "PROJ-T-1" },
+        { cycle: "PROJ-E-1", testCaseKey: "PROJ-T-3" },
+      ]),
+    ],
+    OTHER_TOOL,
+  );
+  // FAILED is red; a name the vocabulary does not know is not taken for a failure either.
+  assert.deepEqual(
+    queue.map((entry) => [entry.testCaseKey, entry.result, entry.elsewhere]),
+    [["PROJ-T-1", "FAILED", [{ cycle: "PROJ-E-2", result: "PASSED" }]]],
+  );
+});
+
+test("Pass in QMetry's words means nothing to another tool's vocabulary", () => {
+  assert.equal(OTHER_TOOL.outcome("Pass"), "other");
+  assert.equal(QMETRY_RESULTS.outcome("PASSED"), "other");
+  assert.equal(QMETRY_RESULTS.outcome("Not Executed"), "not-run");
 });

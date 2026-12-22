@@ -67,7 +67,7 @@ export function TestCasesStage({
   }
   const testCases = state.kind === 'loaded' ? state.data.testCases : []
   return (
-    <Stage id="stage-cases" title="Test cases" chips={<CaseChips state={state} />}>
+    <Stage id="stage-cases" title="Test cases" chips={<CaseChips state={state} label={testManagement.label} />}>
       {state.kind === 'loading' && <p className="meta">Asking {testManagement.label}…</p>}
       {state.kind === 'error' && (
         <p className="meta" role="alert">
@@ -79,11 +79,12 @@ export function TestCasesStage({
         <>
           <TestCaseList
             testCases={testCases}
+            testManagement={testManagement}
             automation={automation?.kind === 'loaded' ? automation.data : null}
             onAutomationChanged={onAutomationChanged}
             suiteResults={suiteResults}
           />
-          {testCases.length > 0 && (
+          {testCases.length > 0 && testManagement.can.createCycles && (
             <CreateCycle
               issueKey={issueKey}
               storySummary={storySummary}
@@ -102,8 +103,8 @@ export function TestCasesStage({
 }
 
 /** How many are linked, and how they stand — the two facts the folder list below spells out. */
-function CaseChips({ state }: { state: AgentData<StoryTestCases> }) {
-  if (state.kind === 'loading') return <span className="chip">asking QMetry…</span>
+function CaseChips({ state, label }: { state: AgentData<StoryTestCases>; label: string }) {
+  if (state.kind === 'loading') return <span className="chip">asking {label}…</span>
   if (state.kind === 'error') return <span className="badge missing">could not be read</span>
   const testCases = state.data.testCases
   if (testCases.length === 0) return <span className="badge missing">none linked</span>
@@ -130,11 +131,13 @@ const FILTER_FROM = 8
  */
 function TestCaseList({
   testCases,
+  testManagement,
   automation,
   onAutomationChanged,
   suiteResults,
 }: {
   testCases: TestCase[]
+  testManagement: TestManagement
   automation: StoryAutomation | null
   onAutomationChanged: () => void
   suiteResults: Record<string, CaseResult> | null
@@ -155,7 +158,14 @@ function TestCaseList({
   const { copy, copied } = useCopy(keys)
 
   if (testCases.length === 0) {
-    return <p className="meta">Nothing in QMetry points at this story yet — create them from the analysis above.</p>
+    return (
+      <p className="meta">
+        Nothing in {testManagement.label} points at this story yet —{' '}
+        {testManagement.can.createCases
+          ? 'create them from the analysis above.'
+          : 'the cases an analysis suggests are under Analysis, ready to export as CSV.'}
+      </p>
+    )
   }
   const byFolder = groupBy(shown, (testCase) => testCase.folder ?? '(no folder)')
   return (

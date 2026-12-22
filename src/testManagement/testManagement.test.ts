@@ -28,6 +28,7 @@ test("a project's description carries its tool and what can be done with it", ()
     createCases: true,
     readRuns: true,
     createCycles: true,
+    reportRuns: true,
     automationFlow: true,
   });
   assert.equal(describeProject(WITHOUT).testManagement.label, "no test management tool");

@@ -114,7 +114,7 @@ export function StoryHistoryStage({ state, since }: { state: AgentData<StoryHist
               Show all {history.events.length} events
             </button>
           )}
-          <p className="meta">From Jira's history and comments. Test runs are not on it: QMetry gives no dates per case.</p>
+          <p className="meta">From Jira's history and comments. Test runs are not on it.</p>
         </details>
       )}
     </Stage>

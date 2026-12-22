@@ -2,7 +2,7 @@ import type { AnalysisDetail } from './analysis.ts'
 import { qaSubtaskLevel, type Issue, type QaRole } from './issue.ts'
 import { FIELD_LABEL, wordChanges, type RequirementChanges } from './requirementChanges.ts'
 import type { StoryTestCases } from './testCases.ts'
-import type { TestRuns } from './testRuns.ts'
+import { unsettledResults, type TestRuns } from './testRuns.ts'
 import type { AgentData } from './useAgentData.ts'
 
 /**
@@ -128,12 +128,12 @@ function runsStep(issue: Issue, runs: AgentData<TestRuns>): PipelineStep {
   if (executed === 0) return { ...step, state: 'partial', fact: `${cycles}, nothing executed` }
   if (executed < total) return { ...step, state: 'partial', fact: `${executed} of ${total} cases run · ${cycles}` }
 
-  // Every case ran somewhere. QMetry gives no dates, so a Fail in an old cycle cannot be told from
-  // a current one: the step says it and stays unticked rather than guessing which result is latest.
-  const troubled = runs.data.cycles.filter((cycle) =>
-    cycle.byResult.some((result) => result.name === 'Fail' || result.name === 'Blocked'),
-  ).length
+  // Every case ran somewhere. The results carry no dates, so a fail in an old cycle cannot be told
+  // from a current one: the step says it and stays unticked rather than guessing which result is
+  // latest. The results are named as the tool names them, failures first.
+  const troubled = runs.data.cycles.filter((cycle) => unsettledResults(runs.data, cycle).length > 0).length
+  const names = unsettledResults(runs.data, { byResult: runs.data.cycles.flatMap((cycle) => cycle.byResult) })
   return troubled
-    ? { ...step, state: 'partial', fact: `all ${total} run · Fail/Blocked in ${plural(troubled, 'cycle')}` }
+    ? { ...step, state: 'partial', fact: `all ${total} run · ${names.join('/')} in ${plural(troubled, 'cycle')}` }
     : { ...step, state: 'done', fact: `all ${total} cases run · ${cycles}` }
 }

@@ -3,11 +3,10 @@ import type { TestManagement } from './issue.ts'
 import { ReportRun } from './ReportRun.tsx'
 import { RetestQueue } from './RetestQueue.tsx'
 import { StatusBadge } from './StatusBadge.tsx'
-import { RESULT_CLASS } from './runResults.ts'
 import { RUN_SKILLS } from './skills.ts'
 import { SkillCommands } from './SkillCommands.tsx'
 import { Stage } from './Stage.tsx'
-import { allGreen, type TestRuns } from './testRuns.ts'
+import { allGreen, OUTCOME_CLASS, outcomeOf, type TestRuns } from './testRuns.ts'
 import type { AgentData } from './useAgentData.ts'
 import './TestRunsStage.css'
 
@@ -40,7 +39,7 @@ export function TestRunsStage({
     )
   }
   return (
-    <Stage id="stage-runs" title="Test runs" chips={<RunChips state={state} />}>
+    <Stage id="stage-runs" title="Test runs" chips={<RunChips state={state} label={testManagement.label} />}>
       {state.kind === 'loading' && <p className="meta">Collecting runs from {testManagement.label}…</p>}
       {state.kind === 'error' && (
         <p className="meta" role="alert">
@@ -49,7 +48,13 @@ export function TestRunsStage({
         </p>
       )}
       {state.kind === 'loaded' && (
-        <RunList runs={state.data} site={site} issueKey={issueKey} executionSubtask={executionSubtask} />
+        <RunList
+          runs={state.data}
+          site={site}
+          issueKey={issueKey}
+          executionSubtask={executionSubtask}
+          testManagement={testManagement}
+        />
       )}
     </Stage>
   )
@@ -59,8 +64,8 @@ export function TestRunsStage({
  * How many cycles ran it and what came out — in the heading, where "14 of 14 cases · Not Executed
  * 14" used to be a line you had to find and parse before you knew nothing had run.
  */
-function RunChips({ state }: { state: AgentData<TestRuns> }) {
-  if (state.kind === 'loading') return <span className="chip">asking QMetry…</span>
+function RunChips({ state, label }: { state: AgentData<TestRuns>; label: string }) {
+  if (state.kind === 'loading') return <span className="chip">asking {label}…</span>
   if (state.kind === 'error') return <span className="badge missing">could not be read</span>
   const runs = state.data
   if (runs.testCases === 0) return <span className="chip">no cases to run</span>
@@ -106,19 +111,22 @@ function RunList({
   site,
   issueKey,
   executionSubtask,
+  testManagement,
 }: {
   runs: TestRuns
   site: string
   issueKey: string
   executionSubtask: string | null
+  testManagement: TestManagement
 }) {
   if (runs.testCases === 0) return <p className="meta">No test cases are linked, so nothing has run.</p>
   return (
     <>
-      <RetestQueue entries={runs.retest} cycles={runs.cycles} site={site} />
+      <RetestQueue entries={runs.retest} cycles={runs.cycles} outcomes={runs.outcomes} site={site} />
       {runs.cycles.length === 0 ? (
         <p className="meta">
-          The linked test cases are in no cycle yet. Build one from the Test cases stage above.
+          The linked test cases are in no cycle yet.
+          {testManagement.can.createCycles && ' Build one from the Test cases stage above.'}
         </p>
       ) : (
         <ul className="runs">
@@ -139,12 +147,14 @@ function RunList({
                     {cycle.cases} of {runs.testCases} cases
                   </span>
                   {cycle.byResult.map((result) => (
-                    <span key={result.name} className={`badge ${RESULT_CLASS[result.name] ?? ''}`.trim()}>
+                    <span key={result.name} className={`badge ${OUTCOME_CLASS[outcomeOf(runs, result.name)]}`.trim()}>
                       {result.name} {result.count}
                     </span>
                   ))}
                 </div>
-                <ReportRun issueKey={issueKey} cycleKey={cycle.key} executionSubtask={executionSubtask} />
+                {testManagement.can.reportRuns && (
+                  <ReportRun issueKey={issueKey} cycleKey={cycle.key} executionSubtask={executionSubtask} />
+                )}
               </div>
             </li>
           ))}

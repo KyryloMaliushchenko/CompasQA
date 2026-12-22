@@ -10,6 +10,7 @@ import {
 } from "../skills/qmetry.js";
 import { retestQueue, summariseStoryRuns } from "../storyRuns.js";
 import { QMETRY_INFO } from "./info.js";
+import { QMETRY_RESULTS } from "./results.js";
 import type { StoryCase, StoryRunBug, StoryRunsReport, TestManagementAdapter } from "./types.js";
 
 /**
@@ -48,7 +49,7 @@ export function qmetryAdapter(profile: ProjectProfile): TestManagementAdapter {
       testCaseKey: testCase.key.toUpperCase(),
       cycles: await getQMetryTestCaseCycles(testCase.id),
     }));
-    const runs = summariseStoryRuns(caseCycles);
+    const runs = summariseStoryRuns(caseCycles, QMETRY_RESULTS);
 
     // A release cycle carries bugs of every story in it; only those linked to this story's cases count.
     const storyCaseKeys = new Set(caseCycles.map(({ testCaseKey }) => testCaseKey));
@@ -91,7 +92,8 @@ export function qmetryAdapter(profile: ProjectProfile): TestManagementAdapter {
       neverRun: runs.neverRun,
       casesExecuted: runs.casesExecuted,
       bugs: storyBugs.map(({ links: _links, ...bug }) => bug),
-      retest: retestQueue(caseCycles, storyBugs),
+      retest: retestQueue(caseCycles, storyBugs, QMETRY_RESULTS),
+      outcomes: runs.outcomes,
     };
   }
 
