@@ -76,11 +76,15 @@ Until the list is set, every run is refused.
 
 ## What you install
 
-Releases are published by this repository's release workflow through npm's trusted publishing:
-no npm token exists that could be stolen, and each version carries a provenance statement naming
+Releases are built by this repository's release workflow through npm's trusted publishing: no
+npm token exists that could be stolen, and each version carries a provenance statement naming
 the commit and the workflow run it was built from — shown on the version's npm page. A version
-without one did not come from that workflow. After installing, `npm audit signatures` in the
-same project checks the registry's signatures and the provenance of what you got.
+without one did not come from that workflow; 0.1.0, the first, was published by hand before the
+workflow could be connected, and has none. The workflow can only stage a version: it goes public
+when the maintainer approves it on npmjs.com with their security key, so neither a changed
+workflow nor someone holding the GitHub account can release on their own. After installing,
+`npm audit signatures` in the same project checks the registry's signatures and the provenance
+of what you got.
 
 The workflows pin every GitHub Action to a commit. Dependencies install without running their
 install scripts, and their registry signatures are checked on every CI run. Dependabot proposes

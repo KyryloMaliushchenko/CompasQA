@@ -1,11 +1,16 @@
-# Publishes qa-compass to npm when a version tag (v1.2.3) is pushed, through npm's trusted
+# Stages qa-compass on npm when a version tag (v1.2.3) is pushed, through npm's trusted
 # publishing: no npm token exists anywhere. npmjs.com trusts this file, in this repository, in the
-# "npm" environment, and every version it publishes carries a provenance statement naming the
-# commit and the run it was built from (npm adds it by itself, from a public repository).
+# "npm" environment, and every version carries a provenance statement naming the commit and the
+# run it was built from (npm adds it by itself, from a public repository).
+#
+# Staged, not published: the trusted publisher may only run `npm stage publish`, so what this
+# workflow uploads stays invisible to every user until a maintainer approves it on npmjs.com with
+# their own second factor — which no workflow, and no one holding the GitHub account, can supply.
 #
 # Before the first release (see CONTRIBUTING.md): the package exists on npm, its trusted publisher
 # names this repository, release.yml and the environment "npm", and that environment on GitHub
-# requires your approval. Then a pushed tag waits for you before anything reaches the registry.
+# requires your approval. Then a pushed tag waits for you twice: before the run, and before the
+# staged version goes public.
 name: Release
 
 on:
@@ -37,7 +42,8 @@ jobs:
 
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version: 24
+          # 26 for the npm it comes with: staging needs 11.15.0 or newer, checked below.
+          node-version: 26
           registry-url: https://registry.npmjs.org
           # Built from what the lockfile names, never from a cache another workflow run wrote.
           package-manager-cache: false
@@ -52,12 +58,12 @@ jobs:
           echo "tag $tag · package.json $package · .claude-plugin/plugin.json $plugin"
           [ "$tag" = "$package" ] && [ "$tag" = "$plugin" ] || { echo "::error::The three versions differ."; exit 1; }
 
-      - name: npm can publish with trusted publishing (11.5.1 or newer)
+      - name: npm can stage through trusted publishing (11.15.0 or newer)
         shell: bash
         run: |
           npm --version
-          node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$(npm --version)" \
-            || { echo "::error::npm $(npm --version) cannot publish through trusted publishing."; exit 1; }
+          node -e 'const [a, b] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && b >= 15) ? 0 : 1)' "$(npm --version)" \
+            || { echo "::error::npm $(npm --version) cannot stage a version through trusted publishing."; exit 1; }
 
       - name: Install
         run: npm ci --ignore-scripts
@@ -72,6 +78,20 @@ jobs:
           npm test
           npm test -w console/server
 
-      # prepack builds the console page; the tarball is what CI's tarball check installs.
-      - name: Publish
-        run: npm publish
+      # prepack builds it too; npm's docs say only that `npm stage publish` packs the folder, so the
+      # page is built here and checked, rather than trusted to a lifecycle the docs do not promise.
+      - name: Build the console page
+        run: |
+          npm run build -w console/web
+          test -f console/web/dist/index.html
+
+      # Uploaded for approval, not released. The tarball is what CI's tarball check installs.
+      - name: Stage
+        run: npm stage publish
+
+      - name: What is left to do
+        shell: bash
+        run: |
+          message="qa-compass@${GITHUB_REF_NAME#v} is staged, not public: approve it on npmjs.com → Account settings → Staged Packages, with your security key."
+          echo "::notice::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"

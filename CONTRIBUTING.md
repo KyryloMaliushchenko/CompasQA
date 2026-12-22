@@ -83,23 +83,29 @@ Compass; the body says why, and what you checked. Update the docs that describe 
 
 ## Releasing (maintainers)
 
-A release is published by `.github/workflows/release.yml`, never from a laptop, through npm's
-trusted publishing: no npm token exists, and every version carries a provenance statement naming
-the commit it was built from.
+A release is built by `.github/workflows/release.yml`, never on a laptop, through npm's trusted
+publishing: no npm token exists, and every version carries a provenance statement naming the
+commit it was built from. The workflow only **stages** the version; it becomes public when a
+maintainer approves it on npmjs.com with their own second factor, which no workflow can supply.
 
 1. Bump the version in `package.json` and `.claude-plugin/plugin.json` (the workflow refuses a
    tag the two do not both match), merge to `main`.
 2. Tag that commit on `main` (`git tag v1.2.3 && git push origin v1.2.3`). A tag on another
-   branch, or a pre-release tag, is not published.
+   branch, or a pre-release tag, is not released.
 3. Approve the run in the `npm` environment. It installs without install scripts, checks the
-   dependencies' registry signatures, runs the checks and publishes.
+   dependencies' registry signatures, runs the checks, builds the console page and stages the
+   version (`npm stage publish`).
+4. Approve the staged version on npmjs.com: **Account settings → Staged Packages → Approve**,
+   confirmed with your security key (or `npm stage list qa-compass`, then
+   `npm stage approve <id>`). Until then nobody can install it.
 
 Once, before the first release: npm's trusted publisher for `qa-compass` names this repository,
-the workflow `release.yml` and the environment `npm`. The package's **Publishing access** is set
-to "Require two-factor authentication and disallow tokens". On GitHub, the `npm` environment
-requires the maintainer's approval and accepts only `v*` tags. If npm will not let a trusted
-publisher be added before the package exists, publish the first version by hand
-(`npm publish` with two-factor authentication), then do the rest.
+the workflow `release.yml` and the environment `npm`, and allows `npm stage publish` only — not
+`npm publish`. A new trusted publisher has to be used within two days or it expires. The
+package's **Publishing access** is set to "Require two-factor authentication and disallow bypass
+2fa tokens". On GitHub, the `npm` environment requires the maintainer's approval and accepts only
+`v*` tags. If npm will not let a trusted publisher be added before the package exists, publish
+the first version by hand (`npm publish` with two-factor authentication), then do the rest.
 
 Actions in the workflows are pinned to a commit, and Dependabot proposes new ones. Keep it that
 way: a tag can be moved to other code, a commit cannot.
