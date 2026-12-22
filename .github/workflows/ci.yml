@@ -31,7 +31,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS on Intel: in December 2026 the arm64 macOS runners (macos-latest) left job after job
+        # queued until GitHub cancelled it unstarted, and the tests never ran. Nothing here is
+        # specific to Apple silicon. GitHub supports this image until autumn 2027; move back then.
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
         node: [24]
         include:
           # The oldest and the newest Node in use, on the cheapest runner.
