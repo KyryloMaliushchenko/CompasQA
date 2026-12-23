@@ -131,6 +131,19 @@ export const qmetryConfig = {
   },
 };
 
+/**
+ * Xray Cloud's API key for the active Atlassian site: the client id and secret made in Xray's own
+ * settings (Jira → Apps → Xray → API Keys). Like the QMetry key, a site may have its own prefixed pair.
+ */
+export const xrayConfig = {
+  get clientId(): string {
+    return siteEnv("XRAY_CLIENT_ID");
+  },
+  get clientSecret(): string {
+    return siteEnv("XRAY_CLIENT_SECRET");
+  },
+};
+
 export interface JiraConfig {
   baseUrl: string;
   email: string;

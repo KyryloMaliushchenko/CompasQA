@@ -99,7 +99,7 @@ function claudeCandidates(): string[] {
 
 export async function onboardingStatus(): Promise<unknown> {
   const status = (await runSetup("setup:status", [])) as Record<string, unknown>;
-  const watched = ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN", "JIRA_ACCOUNT_ID", "QMETRY_API_KEY", "QMETRY_BASE_URL", "FIGMA_API_TOKEN", "PRODUCTION_HOSTS", "JIRA_PROJECT_KEY", "CLAUDE_PATH"];
+  const watched = ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN", "JIRA_ACCOUNT_ID", "QMETRY_API_KEY", "QMETRY_BASE_URL", "XRAY_CLIENT_ID", "XRAY_CLIENT_SECRET", "FIGMA_API_TOKEN", "PRODUCTION_HOSTS", "JIRA_PROJECT_KEY", "CLAUDE_PATH"];
   const problem = claudeProblem();
   return {
     ...status,

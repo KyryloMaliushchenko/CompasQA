@@ -2,7 +2,7 @@
 description: The default QA review of a Jira ticket — the gaps in the requirements with the question each puts to the BA, and the QMetry-ready test case table. Use when the user asks to analyze or review a ticket's requirements for QA or test design (e.g. "analyze PROJ-5008", "проаналізуй тікет PROJ-5008"). Not for quick questions about a ticket's status or fields, and not when the user asks for the deep/full review (that is /jira-analyze-deep).
 arguments: [issue-key]
 argument-hint: <ISSUE-KEY> [questions]
-allowed-tools: Bash(qa-compass jira:issue *) Bash(qa-compass figma:fetch *) Bash(qa-compass jira:attachment *) Bash(qa-compass qmetry:by-tickets *) Bash(qa-compass report:save *) Bash(qa-compass paths *) Read Edit(~/.qa-compass/analyses/**)
+allowed-tools: Bash(qa-compass jira:issue *) Bash(qa-compass figma:fetch *) Bash(qa-compass jira:attachment *) Bash(qa-compass qmetry:by-tickets *) Bash(qa-compass cases:story *) Bash(qa-compass report:save *) Bash(qa-compass paths *) Read Edit(~/.qa-compass/analyses/**)
 effort: high
 ---
 

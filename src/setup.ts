@@ -9,14 +9,14 @@ import { findSitePrefix, normalizeSiteUrl } from "./config.js";
  * and is offered, not required, because a team without QMetry must not be told it is half set up.
  */
 
-export type CheckedService = "jira" | "qmetry" | "figma";
+export type CheckedService = "jira" | "qmetry" | "xray" | "figma";
 
 export interface ProfileSummary {
   key: string;
   name: string;
   site: string;
-  /** "qmetry" when the profile keeps test cases there, "none" when it keeps them nowhere. */
-  testManagement: "qmetry" | "none";
+  /** The tool the profile keeps test cases in: "qmetry", "xray", or "none" when it keeps them nowhere. */
+  testManagement: "qmetry" | "xray" | "none";
 }
 
 export interface SetupFacts {
@@ -143,6 +143,12 @@ export function explainCheckFailure(service: CheckedService, status: number | nu
     if (status === 404 && /not enabled/i.test(message)) return "QMetry is not enabled for this Jira project.";
     if (status === 404) return "QMetry has no such project in this region. Check the region.";
   }
+  if (service === "xray") {
+    if (status === 401 || status === 403) {
+      return "Xray did not accept this API key. Check XRAY_CLIENT_ID and XRAY_CLIENT_SECRET (Jira → Apps → Xray → API Keys) and the profile's xray.region.";
+    }
+    if (status === 400) return `Xray refused the question QA Compass asked: ${first}`;
+  }
   if (service === "figma" && (status === 401 || status === 403)) {
     return "Figma did not accept this token. It needs the \"File content: Read\" scope.";
   }
@@ -152,5 +158,5 @@ export function explainCheckFailure(service: CheckedService, status: number | nu
 }
 
 function hostOf(service: CheckedService): string {
-  return service === "jira" ? "Jira" : service === "qmetry" ? "QMetry" : "Figma";
+  return { jira: "Jira", qmetry: "QMetry", xray: "Xray", figma: "Figma" }[service];
 }

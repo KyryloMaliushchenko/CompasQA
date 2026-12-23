@@ -16,6 +16,7 @@ This is a mirror of [CLAUDE.md](../CLAUDE.md) as linked notes — easier to brow
 - [[Confluence]] — reading/searching pages
 - [[Figma]] — rendering frames to PNG for vision analysis
 - [[QMetry]] — test cases, steps, folders, statuses, linking to tickets (the most complex and most reverse-engineered part)
+- [[Xray]] — Xray Cloud, experimental and read-only: coverage and runs, switched on per project by `tool:check`
 - Analysis reports — `~/.qa-compass/analyses/`, rendered by `qa-compass report:save` (see [[Architecture#Analysis reports]])
 
 ## UI suite (`automation/`)

@@ -53,7 +53,7 @@ qa-compass automation:results                                                   
 ## [[QMetry]]
 
 ```bash
-qa-compass project:init <PROJECT_KEY> [--site <url>] [--qmetry-url "<link>"] [--no-qmetry] [--force]   # draft projects/<KEY>.json
+qa-compass project:init <PROJECT_KEY> [--site <url>] [--qmetry-url "<link>" | --no-qmetry | --xray <region>] [--force]   # draft projects/<KEY>.json
 qa-compass qmetry:folders [PROJECT_KEY | QMETRY_ID] [--match "text"] [--depth N]
 qa-compass qmetry:cases <folderId | folder-url | "Folder / Path"> [--project KEY] [--no-children]
 qa-compass qmetry:folder "<folder-url>" ["<sub-folder name>"]

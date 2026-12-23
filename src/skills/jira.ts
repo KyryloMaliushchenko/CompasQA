@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { loadJiraConfig, buildAtlassianAuthHeaders } from "../config.js";
 import { adfToText, type AdfNode } from "../adf.js";
-import { request, requestJson } from "../http.js";
+import { HttpError, request, requestJson } from "../http.js";
 import { defaultProjectKey, describeProject, useProject } from "../projects.js";
 import { qaSubtaskRole, type QaSubtaskRole } from "../qaSubtasks.js";
 import type { ChangelogHistory } from "../requirementChanges.js";
@@ -709,6 +709,77 @@ export async function searchMyOpenSubtasks(
         : null,
     })),
   };
+}
+
+/** An issue as a list of test cases needs it: the id other tools address it by, and what people read. */
+export interface JiraIssueListed {
+  id: string;
+  key: string;
+  summary: string;
+  status: string | null;
+  statusCategory: string | null;
+  priority: string | null;
+}
+
+/**
+ * Every issue a JQL query matches, page after page (/search/jql pages by token). More than `limit`
+ * is refused rather than cut short, because a list missing its end reads as complete.
+ */
+export async function searchAllJiraIssues(jql: string, label: string, limit = 2000): Promise<JiraIssueListed[]> {
+  const config = loadJiraConfig();
+  const issues: JiraIssueListed[] = [];
+  let pageToken: string | undefined;
+  do {
+    const raw = await requestJson<{
+      isLast?: boolean;
+      nextPageToken?: string;
+      issues?: { id: string; key: string; fields?: { summary?: string; status?: JiraApiStatus; priority?: { name?: string } | null } }[];
+    }>(
+      `${config.baseUrl}/rest/api/3/search/jql?jql=${encodeURIComponent(jql)}&maxResults=100&fields=summary,status,priority` +
+        (pageToken ? `&nextPageToken=${encodeURIComponent(pageToken)}` : ""),
+      { headers: jiraHeaders() },
+      { label },
+    );
+    for (const issue of raw.issues ?? []) {
+      issues.push({
+        id: String(issue.id),
+        key: issue.key,
+        summary: issue.fields?.summary ?? "",
+        status: issue.fields?.status?.name ?? null,
+        statusCategory: issue.fields?.status?.statusCategory?.key ?? null,
+        priority: issue.fields?.priority?.name ?? null,
+      });
+    }
+    if (issues.length > limit) throw new Error(`${label}: more than ${limit} issues match, too many to read here.`);
+    pageToken = raw.isLast === false && raw.nextPageToken ? raw.nextPageToken : undefined;
+  } while (pageToken);
+  return issues;
+}
+
+/**
+ * One issue by its id or key, on the site this process is pointed at, whatever its project — a bug
+ * often lives in a project of its own. Null when Jira does not show it to this account.
+ */
+export async function getJiraIssueBrief(
+  idOrKey: string,
+): Promise<{ key: string; summary: string; status: string | null; statusCategory: string | null } | null> {
+  const config = loadJiraConfig();
+  try {
+    const issue = await requestJson<{ key: string; fields?: { summary?: string; status?: JiraApiStatus } }>(
+      `${config.baseUrl}/rest/api/3/issue/${encodeURIComponent(idOrKey)}?fields=summary,status`,
+      { headers: jiraHeaders() },
+      { label: `Jira API (issue ${idOrKey})` },
+    );
+    return {
+      key: issue.key,
+      summary: issue.fields?.summary ?? "",
+      status: issue.fields?.status?.name ?? null,
+      statusCategory: issue.fields?.status?.statusCategory?.key ?? null,
+    };
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /** Runs a JQL query against /rest/api/3/search/jql and maps the common fields. */

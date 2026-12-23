@@ -67,6 +67,10 @@ switches a feature off instead of showing wrong numbers. People who have the too
 what it really answers with `tool:check --shapes` — field names and types, no values. Writes come
 once someone has tried the adapter against the tool and it is marked `verified`.
 
+Xray Cloud (`src/testManagement/xray.ts`) is such an adapter: its pure part, `xrayMapping.ts`, is
+tested on invented answers, and `xray.test.ts` runs the whole adapter against an in-memory Jira
+and Xray. If you have Xray, `tool:check` on your project is the most useful thing you can send.
+
 ## Rules that are easy to break
 
 - **Nothing from a real company.** No ticket keys, hosts, field ids, names or screenshots from

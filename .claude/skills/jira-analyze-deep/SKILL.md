@@ -2,7 +2,7 @@
 description: The full review of a Jira ticket — on demand, when the feature itself has to be understood — and the canonical home of the shared analysis method
 arguments: [issue-key]
 argument-hint: <ISSUE-KEY>
-allowed-tools: Bash(qa-compass jira:issue *) Bash(qa-compass figma:fetch *) Bash(qa-compass jira:attachment *) Bash(qa-compass qmetry:by-tickets *) Bash(qa-compass report:save *) Bash(qa-compass paths *) Read Edit(~/.qa-compass/analyses/**)
+allowed-tools: Bash(qa-compass jira:issue *) Bash(qa-compass figma:fetch *) Bash(qa-compass jira:attachment *) Bash(qa-compass qmetry:by-tickets *) Bash(qa-compass cases:story *) Bash(qa-compass report:save *) Bash(qa-compass paths *) Read Edit(~/.qa-compass/analyses/**)
 disable-model-invocation: true
 effort: high
 ---
@@ -23,6 +23,8 @@ profile configures. Plan the review from it, never from another project's habits
   cannot read (`testManagement.label` names it, "no test management tool" when there is none):
   skip the coverage check and say so. The test case table and `testcases.json` are still
   produced, and `qa-compass cases:export <KEY>` turns them into CSV for the team's own import.
+  When `testManagement.awaitingCheck` lists `readCases`, the tool is supported as experimental and
+  waits for `qa-compass tool:check <PROJECT>` on this computer: say that, not "cannot read".
 - `jiraFieldsNotConfigured` lists `acceptanceCriteria` → the project has no AC field, so an
   empty `acceptanceCriteria` means "look for the criteria in the description", not "the AC
   field is empty". Say which it is in the Testability check.
@@ -154,7 +156,7 @@ linked tickets:
   bypass attempts, accessibility, localization) only where genuinely plausible for this
   ticket — don't pad with irrelevant boilerplate.
 
-**Check what is already covered** (when `project.testManagement.kind` is `qmetry`). Run `qa-compass qmetry:by-tickets <KEY>`. A ticket
+**Check what is already covered** (when `project.testManagement.can.readCases` is `true`). For QMetry (`kind` `qmetry`) run `qa-compass qmetry:by-tickets <KEY>`; for any other tool run `qa-compass cases:story <KEY>`, which answers in the same terms whatever the tool. A ticket
 that is already in QA often has test cases — designed by a colleague, or by an earlier run.
 List them in the Testability check (key and title), propose only what they do not cover,
 and never re-propose an existing case under a new title. If the lookup fails, say so and

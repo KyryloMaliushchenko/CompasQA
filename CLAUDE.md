@@ -29,7 +29,7 @@ qa-compass jira:append-ac <ISSUE-KEY> <ac.json> [--dry-run]   # append acceptanc
 qa-compass jira:bug <bug.json> [--attach <file>]... [--dry-run]   # file a bug report; refuses one whose environment/steps/expected/actual is missing, a placeholder or still carrying a [NEEDED: …] hole; --dry-run prints the report as it would be filed, or the incomplete draft with its holes listed
 qa-compass jira:search-bugs "<distinctive phrase>" [PROJECT_KEY]   # search existing Bug issues by free text (duplicate check before filing); defaults to JIRA_PROJECT_KEY, else the only profile in projects/
 
-qa-compass project:init <PROJECT_KEY> [--site <url>] [--qmetry-url "<link>"] [--no-qmetry] [--force] [--json]   # discover a project's profile (Jira fields, QMetry project/fields/priorities) into projects/<KEY>.json for review
+qa-compass project:init <PROJECT_KEY> [--site <url>] [--qmetry-url "<link>" | --no-qmetry | --xray <global|us|eu|au>] [--force] [--json]   # discover a project's profile (Jira fields, QMetry project/fields/priorities) into projects/<KEY>.json for review; --xray writes an Xray Cloud block with Xray's default names instead, and asks Xray nothing — tool:check is what tries it
 
 qa-compass confluence:fetch <PAGE-ID>   # raw Confluence page JSON (debugging)
 qa-compass confluence:page <PAGE-ID>    # clean Confluence page (plain text, with its last-modified date)
@@ -44,7 +44,7 @@ qa-compass qmetry:by-tickets <KEY> [KEY ...] [--siblings [--regression-only]]   
 qa-compass cases:export <STORY-KEY> [--only 1,3] [--out <file>|-]   # the test cases a saved analysis suggests as CSV, one row per step (src/caseExport.ts), for importing into Xray, Zephyr Scale, TestRail or a spreadsheet; beside the analysis as <KEY>.testcases.csv unless --out. Local only
 qa-compass cases:story <STORY-KEY>          # read-only JSON: the test cases linked to one story in the project's test management tool (`src/testManagement/`; `tool` names it), each with its key, summary, status, priority, folder path and link — for programs such as the QA Compass
 qa-compass tool:check <PROJECT_KEY> [--story <KEY>] [--shapes <file>]   # read-only toward the tool: reads one story's test cases and runs through the project's adapter and checks that what came back adds up (src/testManagement/check.ts, runCheck.ts) — without --story, the five most recently updated stories until one has cases. The result is kept in `<home>/checks/<KEY>.json`; an experimental tool reads only what it passed there. --shapes also writes the shape of every answer, field names and types without a value, for the person to read and attach to an issue if they choose. A failed check is an answer: JSON, exit 0
-qa-compass runs:story <STORY-KEY>           # read-only JSON, through the project's tool (QMetry today): every test cycle holding the story's cases (found from the cases, one request each — cycles cannot be found by ticket), the results of the story's cases there, cases in no cycle, `casesExecuted` (the story's cases with a result in at least one cycle, each counted once — summing the cycles counts a case twice), the bugs linked to their executions with Jira's `statusCategory`, `retest` (`retestQueue`): each execution whose bug Jira calls done while the case still fails or is blocked in that cycle, with the case's results in its other cycles listed beside it rather than used to drop it — QMetry gives no dates here, so a Pass elsewhere may predate the bug — and `outcomes`: what each result name in the report means (pass, fail, blocked, not-run, other), which is what the console counts and colours by
+qa-compass runs:story <STORY-KEY>           # read-only JSON, through the project's tool (QMetry, or Xray once tool:check has passed it — there a Test Execution is the cycle): every test cycle holding the story's cases (found from the cases, one request each — cycles cannot be found by ticket), the results of the story's cases there, cases in no cycle, `casesExecuted` (the story's cases with a result in at least one cycle, each counted once — summing the cycles counts a case twice), the bugs linked to their executions with Jira's `statusCategory`, `retest` (`retestQueue`): each execution whose bug Jira calls done while the case still fails or is blocked in that cycle, with the case's results in its other cycles listed beside it rather than used to drop it — QMetry gives no dates here, so a Pass elsewhere may predate the bug — and `outcomes`: what each result name in the report means (pass, fail, blocked, not-run, other), which is what the console counts and colours by
 qa-compass qa:my-stories [PROJECT_KEY]      # read-only JSON: the stories with open QA sub-tasks assigned to you (currentUser() = the token's owner), each with its QA sub-tasks, saved analysis and linked test cases by status — no runs, which cost a request per case
 qa-compass qa:attention [PROJECT_KEY] [--text]   # read-only: the same stories, plus what of them is unfinished — requirements edited since the analysis, execution in progress with nothing linked or no analysis saved, an analysis whose suggested cases never reached QMetry, open questions. One changelog read per analysed story; --text prints it as lines for a terminal or a scheduled run
 qa-compass automation:story <STORY-KEY>   # read-only JSON: where the story's test cases stand in the automation flow (proposed / approved / automated), whether the project has a suite at all, and whether the token's owner is the suite's owner. Two filtered QMetry searches plus automation/approved.json
@@ -113,8 +113,8 @@ This split exists because the project intentionally avoids paying for a separate
 
 ### Test management (`src/testManagement/`)
 
-A project keeps its test cases in a tool — QMetry today, Xray, Zephyr Scale and TestRail later —
-or in none. `testManagementFor(profile)` returns that project's **adapter**, and everything that
+A project keeps its test cases in a tool — QMetry, Xray Cloud (experimental, see *Xray Cloud* below),
+Zephyr Scale and TestRail later — or in none. `testManagementFor(profile)` returns that project's **adapter**, and everything that
 is not about one tool asks it: `cases:story`, `runs:story`, `qa:my-stories`, `qa:attention`.
 
 - **A caller asks what the tool can do, never which tool it is.** `info.can` lists
@@ -197,7 +197,7 @@ agent holds every rule it applies, so a terminal and the page can never disagree
 
 ### Projects (`<QA Compass folder>/projects/<KEY>.json`, `src/projects.ts`)
 
-Everything that differs between Jira projects is a **profile**, kept in the user's QA Compass folder (`src/home.ts`) — team configuration, not a secret, so a team shares it by handing the file around: the site, the ids of the Jira custom fields (AC, Release Notes, MVP Priority, Sprint — `null` when the project lacks one), the QMetry project with its field and option ids, the priority mapping and the status a created case starts in (`null` when the project keeps no cases in QMetry), Confluence spaces, and the **QA sub-task convention** (`qaSubtasks`: the sub-task issue type, a title template per role containing `{summary}`, and the in-progress/done status names — `null` when the team has no such convention, which makes `jira:qa-subtasks` refuse rather than invent titles). `validateProjectProfile()` rejects two title templates that cannot tell the roles apart, because a prefix that starts with the other's would match both. The folder holds only the profiles `project:init` wrote or a teammate handed over; the unit tests use `src/testdata/DEMO.json`, a profile with made-up ids.
+Everything that differs between Jira projects is a **profile**, kept in the user's QA Compass folder (`src/home.ts`) — team configuration, not a secret, so a team shares it by handing the file around: the site, the ids of the Jira custom fields (AC, Release Notes, MVP Priority, Sprint — `null` when the project lacks one), the QMetry project with its field and option ids, the priority mapping and the status a created case starts in (`null` when the project keeps no cases in QMetry), or instead an `xray` block (region, the test issue type, the coverage link — see *Xray Cloud*; a profile with both is refused), Confluence spaces, and the **QA sub-task convention** (`qaSubtasks`: the sub-task issue type, a title template per role containing `{summary}`, and the in-progress/done status names — `null` when the team has no such convention, which makes `jira:qa-subtasks` refuse rather than invent titles). `validateProjectProfile()` rejects two title templates that cannot tell the roles apart, because a prefix that starts with the other's would match both. The folder holds only the profiles `project:init` wrote or a teammate handed over; the unit tests use `src/testdata/DEMO.json`, a profile with made-up ids.
 
 - The project is always taken from the key (`PROJ-123`, `PROJ-TC-9` → `PROJ`; `useProject()` loads the profile and activates its site). A project without a profile is refused with the `project:init` command that creates one — **never served with another project's ids**: a coverage search in the wrong QMetry project reports that project's cases as this one's coverage. A command that names no project uses `JIRA_PROJECT_KEY`, else the only profile there is, and with several asks rather than picks (`defaultProjectKey()`). Keys of two projects in one run are refused (`useSingleProject()`).
 - `validateProjectProfile()` rejects unknown keys too: a typo in a profile would otherwise be ignored as silently as QMetry ignores an unknown field.
@@ -303,6 +303,52 @@ Guessing endpoint paths is unusually unproductive (folders live at `/projects/{p
 - **Linking a cycle to an issue also puts every test case linked to that issue into the cycle** (what `POST /testcycles/{id}/testcases/sync` does explicitly). Creating a cycle with 4 chosen cases and then linking its story left a cycle of 16 — the 12 cases the ticket already had came along. `create-qmetry-cycle.ts` therefore reads the cycle's contents again **after** the issue link and records `inCycle`/`addedByIssueLink`, because the count taken before it is not what the team sees; the Jira comment states the real contents.
 - **Finding a cycle by ticket does not work the way it looks.** On the cycle search, the documented `issueKeys` filter returns 0 (as on test cases), and `requirementJQL` is **silently ignored** — it answered with every cycle of the project. Go from the test case instead (`GET /testcases/{id}/testcycles`), or keep the cycle key the creation recorded.
 - Execution results: `POST /testcycles/{id}/testcases/search?fields=key,summary,executionResult` gives Pass/Fail/Blocked/Not Executed per case, `POST /testcycles/{id}/defects/search` the bugs linked during the run (one row per execution — the same bug repeats, so dedupe by key; each row carries `testCaseKey` and the bug's Jira status). `summariseCycleRun()` turns both into the numbers a report states and is unit-tested: **Not Executed is never a pass**, and a failed case with no linked defect is reported as such.
+
+### Xray Cloud (`src/skills/xray.ts`, `src/testManagement/xray.ts`, `src/testManagement/xrayMapping.ts`)
+
+**Experimental, and read-only**: built from Xray's documentation by people with no Xray site to try
+it on, so it reads a story's cases and runs only once `tool:check` has done both with real data on
+the user's computer (`gatedAdapter`), and it writes nothing. Everything below that names an Xray
+field, path or status is the documentation's word, not something seen — which is exactly what
+the check is for. Server and Data Center are not supported: their REST API is a different one.
+
+- **The profile names a region, never a host.** `xray: { region, testIssueType, coverageLink }`;
+  `region` picks one of Xray's own hosts (`XRAY_REGIONS`: global, us, eu, au), so a profile handed
+  over by someone else cannot send the Xray key to an address of their choosing — the same reason
+  `useAtlassianSite()` refuses a site no `*_JIRA_BASE_URL` points at. `project:init --xray <region>`
+  writes Xray's defaults, `Test` and `is tested by`, and asks Xray nothing.
+- **The key is an Xray API key** — `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET`, site-prefixed like
+  the QMetry key — exchanged at `POST /api/v2/authenticate` for a token that Xray answers as a bare
+  JSON string and that lives in the process only. That call goes through `request()`, not
+  `requestJson()`, so the shapes observer never sees the token, and `tokenFromAnswer()` refuses an
+  answer of any other shape without repeating it. A unit test runs the whole adapter against an
+  in-memory Jira and Xray (a stubbed `fetch`) and asserts the token goes to Xray only, the Jira
+  token to Jira only, and the secret only to the sign-in.
+- **Jira answers what Jira holds, Xray what only Xray knows.** An Xray test is a Jira issue:
+  coverage is a Jira issue link, so the tests of a story are
+  `issue in linkedIssues("<STORY>", "<coverageLink>") AND issuetype = "<testIssueType>"` (names
+  quoted by `jqlString()`), paged through `/search/jql` with summaries, statuses and priorities.
+  Xray's GraphQL (`POST /api/v2/graphql`, Bearer token) gives the folders (`getTests(issueIds)`) and
+  the runs (`getTestRuns(testIssueIds)`) — a hundred per page and per id list, read to `total` by
+  `collectPages()`, which refuses more than 10,000 rather than cutting a list short. GraphQL
+  answers 200 with `errors` for a query it refused; that is an error here. `folders: false` (the
+  story lists) asks Xray nothing.
+- **If Xray knows none of the issues Jira found as tests, reading the cases fails**: the link or
+  the issue type names something else on that site, and the list would be coverage that is not
+  coverage.
+- **A Test Execution stands where a cycle does**; a run's status is the case's result there.
+  `XRAY_RESULTS`: `TODO` is not run, `PASSED` pass, `FAILED` fail, `ABORTED` blocked (it did not
+  finish), `BLOCKED` blocked (not built in, but common), and `EXECUTING` or a status a team added
+  is "other" — run, never a pass.
+- **Defects come from the run and from its steps**, where a tester executing step by step files
+  them, as issue ids or keys. Anything else is refused rather than dropped. Each is read from Jira
+  by id or key, whatever its project; one Jira will not show keeps the reference, the summary
+  `(could not be read in Jira)` and no status category, so it stays out of the retest queue.
+- **What the check is there to confirm**: the hosts and the GraphQL path, the Bearer header, the
+  field names (`folder.path`, `testExecution.jira(fields: …)`, `defects`, `steps.defects`),
+  whether `defects` holds ids or keys, that 100 runs with their steps stay within Xray's limits
+  per query, and that coverage on the site is the `is tested by` link. A site that answers
+  otherwise fails the check, and `--shapes` describes what it answered instead.
 
 ### Fix version and sprint (`src/releaseFields.ts`)
 

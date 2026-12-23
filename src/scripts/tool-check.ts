@@ -50,6 +50,7 @@ function explain(error: unknown): string {
   const status = error instanceof HttpError ? error.status : null;
   if (/^Jira\b/.test(message)) return explainCheckFailure("jira", status, message);
   if (/^QMetry\b/.test(message)) return explainCheckFailure("qmetry", status, message);
+  if (/^Xray\b/.test(message)) return explainCheckFailure("xray", status, message);
   return message.split("\n")[0] ?? message;
 }
 

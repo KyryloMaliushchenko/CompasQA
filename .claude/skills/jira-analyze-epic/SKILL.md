@@ -2,7 +2,7 @@
 description: Review sibling stories of one epic together — each story's open questions, plus the contradictions between the stories that a one-ticket review cannot see
 arguments: [epic-key]
 argument-hint: <EPIC-KEY> [words that narrow the stories, e.g. History tab]
-allowed-tools: Bash(qa-compass jira:children *) Bash(qa-compass jira:issue *) Bash(qa-compass jira:attachment *) Bash(qa-compass qmetry:by-tickets *) Bash(qa-compass report:save *) Bash(qa-compass paths *) Read Edit(~/.qa-compass/analyses/**)
+allowed-tools: Bash(qa-compass jira:children *) Bash(qa-compass jira:issue *) Bash(qa-compass jira:attachment *) Bash(qa-compass qmetry:by-tickets *) Bash(qa-compass cases:story *) Bash(qa-compass report:save *) Bash(qa-compass paths *) Read Edit(~/.qa-compass/analyses/**)
 disable-model-invocation: true
 effort: high
 ---

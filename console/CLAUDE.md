@@ -128,7 +128,7 @@ a `CLAUDE_PATH` that points at no file stops the server, since it is a typo.
   where the agent's guard hook asks before each one.
 - **A stage asks what the project's tool can do** (`issue.project.testManagement.can`), never
   whether it is QMetry: a project that keeps its cases in no tool gets a stage saying so and no
-  request at all, and the header shows the QMetry pill only once QMetry has been asked. A read an
+  request at all, and the header shows the QMetry or Xray pill only once that tool has been asked. A read an
   experimental tool holds back until `tool:check` passes it (`awaitsCheck`, `awaitingCheck`) is
   not "no tool": its stage shows `ToolCheckNote`, the command that switches it on, and the rail
   says `waits for tool:check` — "no test cases" there would be a claim about coverage nobody made.
@@ -725,12 +725,14 @@ a `CLAUDE_PATH` that points at no file stops the server, since it is a typo.
   declaration is in `px`; and it is set as `font-size`/`font-family`/`line-height` rather than the
   `font:` shorthand, which would reintroduce the circularity.
 - **Between the page's name and the product marks, the header says how the systems are**
-  (`HeaderStatus`, `server/src/health.ts`): how Jira and QMetry last answered, and whether Claude
+  (`HeaderStatus`, `server/src/health.ts`): how Jira and the test management tool last answered, and whether Claude
   Code can run — or what it is running now, with its clock, as a pill that opens the story. "Why is
   nothing loading" kept having an answer the page did not show: QMetry's 429s, a CLI not found, a
   token gone from the user's `.env`. **Nothing is asked to find out**: the server keeps the outcome
-  of the last real `jira:*` / `qmetry:*` command, from both runners, and `GET /api/health` returns
-  it. A 404 is an answer, so it counts as ok; 429 is `limited`, 401/403 `refused`, 5xx and timeouts
+  of the last real `jira:*` / `qmetry:*` command, and of `cases:*` / `runs:*` for the tool their JSON
+  names (`tool`), from both runners, and `GET /api/health` returns it. A failure is put on the
+  service its first line names (`Xray API (tests) returned 401…`) before the command's namespace,
+  because a `cases:*` or `qmetry:*` command asks Jira as well. A 404 is an answer, so it counts as ok; 429 is `limited`, 401/403 `refused`, 5xx and timeouts
   `failing`; a failure with no HTTP status is about the request, not the service, and changes
   nothing. A service nothing has asked since the server started says "not asked yet" rather than
   claiming to be fine. The run comes from `tabStatus`'s existing poll (`subscribeRun`), not a

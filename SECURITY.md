@@ -1,6 +1,6 @@
 # Security
 
-QA Compass acts as you: it reads and writes Jira, QMetry and Figma with your own credentials,
+QA Compass acts as you: it reads and writes Jira and QMetry, and reads Xray and Figma, with your own credentials,
 and it runs Claude Code on text that other people wrote — ticket descriptions, comments,
 acceptance criteria. This page says what it can reach, how that is guarded, and how to report a
 problem.
@@ -21,6 +21,10 @@ Only the latest release is supported.
   **Figma** when you ask for a frame — with the tokens in your `.env`. A stored token is sent only
   to the site in `JIRA_BASE_URL` (or a site you gave its own credentials) and to the QMetry
   region you picked; the console never takes an address to send it to.
+- **Xray Cloud**, for a project whose profile says so. Its API key (`XRAY_CLIENT_ID`,
+  `XRAY_CLIENT_SECRET`) goes only to Xray's own hosts: the profile names a region, and the host
+  comes from a fixed list in the code, so a profile someone hands you cannot point it elsewhere.
+  The token Xray gives in exchange stays in memory and is never written or printed.
 - **The application under test** and your clone's git remote, for the UI suite only.
 - **Nothing else.** No telemetry, no account or server of ours. Feedback from the console opens a
   GitHub issue in your browser, which you read and post yourself.
@@ -102,5 +106,5 @@ updates a week after they are released, and a person merges them.
 
 - Anything that needs control of your machine or your user account already: such an attacker can
   read `.env` directly.
-- What your own tokens allow in Jira, QMetry or Figma: QA Compass can do what you can do.
+- What your own tokens allow in Jira, QMetry, Xray or Figma: QA Compass can do what you can do.
 - Claude Code itself, and Anthropic's handling of what you send it — see Anthropic's own policies.

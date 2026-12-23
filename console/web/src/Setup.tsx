@@ -260,6 +260,13 @@ function JiraStep({ status, onChanged }: { status: Onboarding; onChanged: () => 
   )
 }
 
+// Xray is set up from the command line for now (project:init --xray), and so has no choice below.
+const TOOL_NAME: Record<Onboarding['projects'][number]['testManagement'], string> = {
+  qmetry: 'QMetry',
+  xray: 'Xray (experimental)',
+  none: 'no test management',
+}
+
 function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () => Promise<void> }) {
   const [key, setKey] = useState('')
   const [testManagement, setTestManagement] = useState<'qmetry' | 'none'>('none')
@@ -288,7 +295,7 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
           {status.projects.map((project) => (
             <li key={project.key}>
               <strong>{project.key}</strong> {project.name}{' '}
-              <span className="meta">· test cases in {project.testManagement === 'qmetry' ? 'QMetry' : 'no test management'}</span>
+              <span className="meta">· test cases in {TOOL_NAME[project.testManagement]}</span>
               {!project.siteHasCredentials && <span className="badge missing">no sign-in for {project.site}</span>}
             </li>
           ))}

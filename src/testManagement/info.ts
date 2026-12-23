@@ -11,6 +11,17 @@ export const QMETRY_INFO: TestManagementInfo = {
   can: { readCases: true, createCases: true, readRuns: true, createCycles: true, reportRuns: true, automationFlow: true },
 };
 
+/**
+ * Xray Cloud, built from its documentation by people without an Xray site to try it on. It reads a
+ * story's cases and runs, and only once `tool:check` has done both with real data on this computer.
+ */
+export const XRAY_INFO: TestManagementInfo = {
+  kind: "xray",
+  label: "Xray",
+  maturity: "experimental",
+  can: { readCases: true, createCases: false, readRuns: true, createCycles: false, reportRuns: false, automationFlow: false },
+};
+
 export const NONE_INFO: TestManagementInfo = {
   kind: "none",
   label: "no test management tool",
@@ -20,8 +31,9 @@ export const NONE_INFO: TestManagementInfo = {
 
 /**
  * Which tool a project keeps its test cases in: the profile has a block for the tool it uses
- * (`qmetry` today), and none for a project that keeps them nowhere.
+ * (`qmetry` or `xray`; a profile is refused with both), and none for a project that keeps them nowhere.
  */
-export function testManagementInfo(profile: { qmetry?: unknown }): TestManagementInfo {
-  return profile.qmetry ? QMETRY_INFO : NONE_INFO;
+export function testManagementInfo(profile: { qmetry?: unknown; xray?: unknown }): TestManagementInfo {
+  if (profile.qmetry) return QMETRY_INFO;
+  return profile.xray ? XRAY_INFO : NONE_INFO;
 }

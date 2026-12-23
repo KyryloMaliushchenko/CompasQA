@@ -11,7 +11,9 @@ import {
   validateProjectProfile,
   type ProjectProfile,
   type QMetryProjectConfig,
+  type XrayProjectConfig,
 } from "../projects.js";
+import { XRAY_REGIONS, type XrayRegion } from "../testManagement/xrayMapping.js";
 import { countFilledJiraFields, getJiraFields, getJiraProject } from "../skills/jira.js";
 import { getQMetryPriorities, getQMetryTestCaseCustomFields } from "../skills/qmetry.js";
 
@@ -27,13 +29,15 @@ import { getQMetryPriorities, getQMetryTestCaseCustomFields } from "../skills/qm
  */
 
 const USAGE = `Usage:
-  qa-compass project:init <PROJECT_KEY> [--site https://<site>.atlassian.net] [--qmetry-url "<any QMetry link from the project>"] [--no-qmetry] [--force]
+  qa-compass project:init <PROJECT_KEY> [--site https://<site>.atlassian.net] [--qmetry-url "<any QMetry link from the project>" | --no-qmetry | --xray <region>] [--force]
 
   --site        the project's Atlassian site (default: JIRA_BASE_URL, else the default project's site).
                 Every site needs <NAME>_JIRA_BASE_URL in .env; other <NAME>_ variables only where they differ
   --qmetry-url  a link copied from the project in QMetry: gives the app path for links to test cases,
                 and the QMetry project id when it is not the Jira project id
   --no-qmetry   the project keeps no test cases in QMetry
+  --xray        the project keeps its test cases in Xray Cloud (experimental): global, us, eu or au —
+                the region of the Xray API key. QA Compass reads from Xray once qa-compass tool:check has passed
   --force       replace an existing projects/<KEY>.json
   --json        print only a JSON summary of what was written (for the console's setup page)`;
 
@@ -71,7 +75,7 @@ async function discoverQMetry(
 
 async function main() {
   const args = process.argv.slice(2);
-  const keyArg = args.find((arg, index) => !arg.startsWith("--") && !["--site", "--qmetry-url"].includes(args[index - 1] ?? ""));
+  const keyArg = args.find((arg, index) => !arg.startsWith("--") && !["--site", "--qmetry-url", "--xray"].includes(args[index - 1] ?? ""));
   if (!keyArg || args.includes("--help")) {
     console.error(USAGE);
     process.exit(1);
@@ -86,6 +90,14 @@ async function main() {
   if (!force && (await fs.access(target).then(() => true, () => false))) {
     console.error(`${target} already exists. Edit it, or re-run with --force to replace it.`);
     process.exit(1);
+  }
+
+  const xrayRegion = argValue(args, "--xray");
+  if (xrayRegion !== undefined && !Object.hasOwn(XRAY_REGIONS, xrayRegion)) {
+    throw new Error(`--xray takes the region of the Xray API key: ${Object.keys(XRAY_REGIONS).join(", ")} (got "${xrayRegion}").`);
+  }
+  if (xrayRegion !== undefined && (args.includes("--qmetry-url") || args.includes("--no-qmetry"))) {
+    throw new Error("A project keeps its test cases in one tool: pass --xray, or --qmetry-url / --no-qmetry, not both.");
   }
 
   const siteArg = argValue(args, "--site");
@@ -110,7 +122,16 @@ async function main() {
   notes.push(...jira.notes);
 
   let qmetry: QMetryProjectConfig | null = null;
-  if (args.includes("--no-qmetry")) {
+  let xray: XrayProjectConfig | null = null;
+  if (xrayRegion !== undefined) {
+    // Xray's own defaults. Nothing is asked of Xray here: tool:check is what tries the key and these names.
+    xray = { region: xrayRegion as XrayRegion, testIssueType: "Test", coverageLink: "is tested by" };
+    notes.push(
+      `xray: testIssueType "Test" and coverageLink "is tested by" are Xray's defaults — edit them if your admin renamed either`,
+      `xray: experimental. Set XRAY_CLIENT_ID and XRAY_CLIENT_SECRET in ${compassPaths().env}, then run qa-compass tool:check ${key}: ` +
+        "until it passes, QA Compass reads nothing from Xray",
+    );
+  } else if (args.includes("--no-qmetry")) {
     notes.push("qmetry: null (--no-qmetry)");
   } else {
     const link = argValue(args, "--qmetry-url");
@@ -132,6 +153,7 @@ async function main() {
     site,
     jira: { fields: jira.value },
     qmetry,
+    ...(xray ? { xray } : {}),
     confluenceSpaces: [],
   };
   notes.push(
@@ -150,7 +172,7 @@ async function main() {
   if (json) {
     console.log(
       JSON.stringify(
-        { written: target, key, name: profile.name, site, testManagement: qmetry ? "qmetry" : "none", notes },
+        { written: target, key, name: profile.name, site, testManagement: qmetry ? "qmetry" : xray ? "xray" : "none", notes },
         null,
         2,
       ),

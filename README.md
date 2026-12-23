@@ -37,8 +37,10 @@ Every command: [COMMANDS.md](COMMANDS.md) as tables, [SKILLS.md](SKILLS.md) in d
 - **Claude Code**, signed in to your Claude account — the analysis runs there, on your plan.
 - **Jira Cloud** and an API token for your own account (id.atlassian.com › Security › API
   tokens). Jira Server and Data Center are not supported.
-- **Your test cases** in QMetry — or in no tool at all: the analysis still works, and its test
-  cases export as CSV for the importer of Xray, Zephyr Scale, TestRail or a spreadsheet.
+- **Your test cases** in QMetry, in Xray Cloud (experimental: it reads coverage and runs once
+  `qa-compass tool:check` has passed on your site) — or in no tool at all: the analysis still
+  works, and its test cases export as CSV for the importer of Xray, Zephyr Scale, TestRail or a
+  spreadsheet.
 
 ## Install
 
@@ -95,7 +97,12 @@ sub-task convention. The setup page writes it; in a terminal it is:
 
 ```bash
 qa-compass project:init PROJ            # writes ~/.qa-compass/projects/PROJ.json from what Jira and QMetry report
+qa-compass project:init PROJ --xray global   # the same, for a project that keeps its tests in Xray Cloud
 ```
+
+For Xray, put the API key Xray gives you (Jira › Apps › Xray › API Keys) in `.env` as
+`XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET`, then run `qa-compass tool:check PROJ`: QA Compass reads
+nothing from Xray until that check has read real cases and runs there.
 
 Read the file it writes. It holds ids, never tokens, so you can hand it to teammates on the same
 project: they put it in their own `projects/` folder instead of running `project:init` again.
@@ -109,7 +116,7 @@ qa-compass console       # starts it and opens http://127.0.0.1:3101
 Stop it with Ctrl+C. It listens on this machine only, and answers only the browser it gave its
 key to — not other accounts on the same computer. To open it in another browser, use the link
 `qa-compass console --link` prints, and keep that link to yourself. It reads your `.env` and
-sends your tokens nowhere but your own Jira, QMetry and Figma. What each part of the page does: [console/README.md](console/README.md).
+sends your tokens nowhere but your own Jira, QMetry, Xray and Figma. What each part of the page does: [console/README.md](console/README.md).
 
 ## The UI suite
 
@@ -149,7 +156,7 @@ with npm has no `automation/` folder, and its `ui` commands say so.
 - **Your reports are yours.** Each analysis is saved as `<KEY>.html` in your QA Compass folder,
   outside the tool and outside git, so it stays on your machine.
 - **Nothing is sent anywhere else.** QA Compass talks to your Jira site (and its Confluence),
-  QMetry and Figma with your credentials — and, for the UI suite, to the application you point it
+  QMetry, Xray and Figma with your credentials — and, for the UI suite, to the application you point it
   at and your clone's git remote. No telemetry, no account of ours. Feedback from the console
   opens a GitHub issue that you read and post yourself. The analysis itself runs in your Claude
   Code, under your Claude account's terms.

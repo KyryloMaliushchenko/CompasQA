@@ -4,6 +4,7 @@ import { compassPaths } from "./home.js";
 import { normalizeSiteUrl, useAtlassianSite } from "./config.js";
 import { testManagementInfo } from "./testManagement/info.js";
 import { usableInfo } from "./testManagement/checkStore.js";
+import { XRAY_REGIONS, type XrayRegion } from "./testManagement/xrayMapping.js";
 import { QA_SUBTASK_ROLES, qaSubtaskPrefixConflict, type QaSubtaskConfig, type QaSubtaskRole } from "./qaSubtasks.js";
 
 /**
@@ -64,6 +65,22 @@ export interface QMetryProjectConfig {
   defaultCaseStatus?: string | null;
 }
 
+/**
+ * Xray Cloud for a project. Nothing in it is a credential or a host: the region picks one of Xray's
+ * own hosts (testManagement/xrayMapping.ts), so a profile cannot send the Xray key anywhere else.
+ */
+export interface XrayProjectConfig {
+  /** Where the site's Xray answers. "global" reaches every region; a regional host is closer to the data. */
+  region: XrayRegion;
+  /** The Jira issue type of an Xray test in this project: "Test", unless an admin renamed it. */
+  testIssueType: string;
+  /**
+   * The issue link that says a test covers a story, as the story reads it: "is tested by" unless an
+   * admin set Xray's coverage to another link type.
+   */
+  coverageLink: string;
+}
+
 export interface ProjectProfile {
   version: 1;
   /** The Jira project key — also the file name. */
@@ -74,6 +91,11 @@ export interface ProjectProfile {
   jira: { fields: Record<JiraFieldRole, string | null> };
   /** Null when the project keeps no test cases in QMetry. */
   qmetry: QMetryProjectConfig | null;
+  /**
+   * Present when the project keeps its test cases in Xray Cloud; absent or null otherwise. A profile
+   * names one tool: one with both a qmetry and an xray block is refused.
+   */
+  xray?: XrayProjectConfig | null;
   /** Spaces /confluence-search narrows to by default. */
   confluenceSpaces: string[];
   /**
@@ -118,7 +140,7 @@ export class ProjectNotConfiguredError extends Error {
     super(
       `Project ${projectKey} has no profile: ${path.join(PROJECTS_DIR, `${projectKey}.json`)} does not exist. ` +
         `Create it with: qa-compass project:init ${projectKey} [--site https://<site>.atlassian.net] ` +
-        `[--qmetry-url "<any QMetry link from that project>"]`,
+        `[--qmetry-url "<any QMetry link from that project>" | --xray global]`,
     );
     this.name = "ProjectNotConfiguredError";
   }
@@ -140,7 +162,7 @@ export function validateProjectProfile(value: unknown, expectedKey?: string): st
   if (!isRecord(value)) return ["the profile is not a JSON object"];
   const problems = unknownKeys(
     value,
-    ["version", "key", "name", "site", "jira", "qmetry", "confluenceSpaces", "qaSubtasks", "automation"],
+    ["version", "key", "name", "site", "jira", "qmetry", "xray", "confluenceSpaces", "qaSubtasks", "automation"],
     "profile",
   );
 
@@ -231,6 +253,30 @@ export function validateProjectProfile(value: unknown, expectedKey?: string): st
           }
         }
       }
+    }
+  }
+
+  const xray = value["xray"];
+  if (xray !== undefined && xray !== null) {
+    if (!isRecord(xray)) {
+      problems.push("xray must be an object, or null when the project keeps no test cases in Xray");
+    } else {
+      problems.push(...unknownKeys(xray, ["region", "testIssueType", "coverageLink"], "xray"));
+      if (typeof xray["region"] !== "string" || !Object.hasOwn(XRAY_REGIONS, xray["region"])) {
+        problems.push(`xray.region must be one of ${Object.keys(XRAY_REGIONS).join(", ")} (got ${JSON.stringify(xray["region"])})`);
+      }
+      for (const [field, example] of [
+        ["testIssueType", "Test"],
+        ["coverageLink", "is tested by"],
+      ] as const) {
+        const text = xray[field];
+        if (typeof text !== "string" || !text.trim() || text.length > 100) {
+          problems.push(`xray.${field} must be a name such as "${example}"`);
+        }
+      }
+    }
+    if (value["qmetry"] !== null && value["qmetry"] !== undefined) {
+      problems.push("a project keeps its test cases in one tool: set qmetry to null, or remove the xray block");
     }
   }
 
@@ -425,6 +471,11 @@ export function requireQMetry(profile: ProjectProfile): QMetryProjectConfig {
     );
   }
   return profile.qmetry;
+}
+
+export function requireXray(profile: ProjectProfile): XrayProjectConfig {
+  if (!profile.xray) throw new Error(`Project ${profile.key} keeps no test cases in Xray (its profile has no xray block).`);
+  return profile.xray;
 }
 
 /** Link to a test case in the QMetry app, or null when the profile has no app path. */

@@ -13,7 +13,7 @@ interface Outcome {
 
 interface Health {
   ok: boolean
-  services: { jira: Outcome | null; qmetry: Outcome | null }
+  services: { jira: Outcome | null; qmetry: Outcome | null; xray?: Outcome | null }
 }
 
 const WORD: Record<Outcome['state'], string> = { ok: 'ok', limited: 'rate-limited', refused: 'no access', failing: 'failing' }
@@ -71,11 +71,12 @@ export function HeaderStatus({ onOpenStory }: { onOpenStory: (key: string) => vo
   }, [running])
 
   return (
-    <div className="header-status" role="group" aria-label="Jira, QMetry and Claude Code">
+    <div className="header-status" role="group" aria-label="Jira, the test management tool and Claude Code">
       <Service name="Jira" outcome={health?.services?.jira ?? null} now={now} />
       {/* Only once it has been asked: a team that keeps no test cases in QMetry never asks it, and a
           grey "not asked yet" pill would sit there for good. */}
       {health?.services?.qmetry && <Service name="QMetry" outcome={health.services.qmetry} now={now} />}
+      {health?.services?.xray && <Service name="Xray" outcome={health.services.xray} now={now} />}
       {running && run ? (
         <button
           type="button"

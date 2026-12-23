@@ -12,7 +12,7 @@ export interface Onboarding {
   figma: { tokenSet: boolean }
   productionHosts: string[]
   defaultProject: string | null
-  projects: { key: string; name: string; site: string; testManagement: 'qmetry' | 'none'; siteHasCredentials: boolean }[]
+  projects: { key: string; name: string; site: string; testManagement: 'qmetry' | 'xray' | 'none'; siteHasCredentials: boolean }[]
   brokenProfiles: { file: string; problem: string }[]
   claude: { path: string; problem: string | null; found: string[] }
   /** Variables the shell sets, which win over the file: a value saved for them is not the one used. */
@@ -44,7 +44,7 @@ export interface AddedProject {
   key: string
   name: string
   site: string
-  testManagement: 'qmetry' | 'none'
+  testManagement: 'qmetry' | 'xray' | 'none'
   /** What discovery guessed or could not find — to read before relying on the profile. */
   notes: string[]
   note: string | null

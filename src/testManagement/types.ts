@@ -10,7 +10,7 @@ import type { ResultOutcome } from "./results.js";
  * The adapters live beside this file, one per tool; `index.ts` picks the project's one.
  */
 
-export type TestManagementKind = "qmetry" | "none";
+export type TestManagementKind = "qmetry" | "xray" | "none";
 
 /** What QA Compass can do with a tool. A capability that is false is not offered at all. */
 export interface TestManagementCapabilities {

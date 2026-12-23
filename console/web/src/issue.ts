@@ -40,7 +40,7 @@ export interface Issue {
 
 /** The agent's src/testManagement/types.ts TestManagementInfo. Ask `can`, never which tool it is. */
 export interface TestManagement {
-  kind: 'qmetry' | 'none'
+  kind: 'qmetry' | 'xray' | 'none'
   /** For sentences: "Asking QMetry…". */
   label: string
   /** "experimental": built from the tool's documentation; it reads only what `tool:check` has passed here. */

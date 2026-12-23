@@ -95,7 +95,7 @@ async function run(command: AgentCommand, args: string[]): Promise<string> {
       maxBuffer: 10 * 1024 * 1024,
       windowsHide: true,
     });
-    recordSuccess(command);
+    recordSuccess(command, stdout);
     return stdout;
   } catch (error) {
     console.error(`[${command} ${args.join(" ")}]`, (error as { stderr?: string }).stderr ?? error);

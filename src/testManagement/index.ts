@@ -3,6 +3,7 @@ import { gatedAdapter } from "./check.js";
 import { readToolCheck } from "./checkStore.js";
 import { noneAdapter } from "./none.js";
 import { qmetryAdapter } from "./qmetry.js";
+import { xrayAdapter } from "./xray.js";
 import type { TestManagementAdapter } from "./types.js";
 
 export * from "./types.js";
@@ -10,7 +11,8 @@ export { testManagementInfo } from "./info.js";
 
 /** The project's tool as its adapter declares it, before any check — what `tool:check` tries. */
 export function declaredTestManagement(profile: ProjectProfile): TestManagementAdapter {
-  return profile.qmetry ? qmetryAdapter(profile) : noneAdapter(profile);
+  if (profile.qmetry) return qmetryAdapter(profile);
+  return profile.xray ? xrayAdapter(profile) : noneAdapter(profile);
 }
 
 /**
