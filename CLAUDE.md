@@ -70,7 +70,7 @@ qa-compass jira:report-run <STORY-KEY> <results.json> [--execution-subtask <KEY>
 qa-compass report:save <KEY> --kind deep|short|questions|epic   # render <KEY>.md (+ .testcases.json) in your analyses folder to HTML and update the index (the folder is personal, outside the tool and outside git); refuses a report whose sections are not the ones that kind may print
 qa-compass report:save --rebuild-index                            # re-render the index; drops cards whose report file is gone
 qa-compass setup:status                     # read-only JSON: what is set up on this machine — the Jira connection (token reported as set or not, never printed), QMetry and Figma, production hosts, the profiles (and the ones that do not load), and `ready`: a complete Jira connection plus one profile on a site it can sign in to. Local files only
-qa-compass setup:check jira | qmetry --project <KEY> | figma   # read-only JSON: asks the service whether the credentials in the environment work — who you are in Jira (and that it is Cloud), that QMetry answers for the project, who the Figma token is. A failed check is {"ok": false, "problem": "<what to do>"} with exit 0; the console runs it with typed values in that one process's environment before saving anything
+qa-compass setup:check jira | qmetry --project <KEY> | xray --project <KEY> --region <global|us|eu|au> | figma   # read-only JSON: asks the service whether the credentials in the environment work — who you are in Jira (and that it is Cloud), that QMetry answers for the project, that Xray accepts the API key in that region (one sign-in, the token thrown away: whether Xray's answers are what QA Compass reads is tool:check's job), who the Figma token is. A failed check is {"ok": false, "problem": "<what to do>"} with exit 0; the console runs it with typed values in that one process's environment before saving anything
 qa-compass paths [home|env|projects|analyses|bugDrafts|checks|consoleKey|consoleOpen]   # where the user's own files are (src/home.ts): all as JSON, or one as a bare path; no network, no credentials (consoleKey is the key file's path, never the key)
 qa-compass console [--no-open] [--no-build] [--link]            # the console in one command: builds console/web/dist when it is missing or older than its sources, starts the server in this process (it serves the page too, on 127.0.0.1:3101) and opens the browser; one already running is only opened. Its API answers only a browser holding the console's key (~/.qa-compass/console.key), which the browser is given by the file it opens; --link prints a link carrying the key for another browser or for the dev page, and does nothing else
 qa-compass analysis:status <KEY>                                  # read-only JSON: whether your analyses folder holds an analysis of the story, when it was saved, its kind, open questions and suggested test cases — for programs such as the QA Compass
@@ -168,7 +168,7 @@ A stranger's first run is the console's setup page (`console/server/src/onboardi
 agent holds every rule it applies, so a terminal and the page can never disagree.
 
 - **"Ready" is two things**: a complete Jira connection (site, email, token, account id) and one
-  profile on a site those credentials sign in to (`setupStatus()`, unit-tested). QMetry, Figma and
+  profile on a site those credentials sign in to (`setupStatus()`, unit-tested). QMetry, Xray, Figma and
   the production hosts belong to a feature and are offered, never required: a team without QMetry
   must not read that it is half set up.
 - **Nothing is saved before it works.** `setup:check` asks the service with the values in its own
@@ -192,8 +192,10 @@ agent holds every rule it applies, so a terminal and the page can never disagree
   and an empty field keeps it — **for the site it was saved with only** (`jiraTokenFor()`). The
   page names the site, and an Atlassian token works on every site its account can open, so a typo
   or a look-alike address with an empty field would otherwise be sent the token already on this
-  machine; a new site needs its token pasted. QMetry needs no such rule: its address is one of two
-  regions picked from a list, never typed.
+  machine; a new site needs its token pasted. QMetry and Xray need no such rule: each one's address
+  is a region picked from a list, never typed. The page's list of Xray regions
+  (`console/web/src/xrayRegions.ts`) names each with its host, and a server test keeps it equal to
+  the agent's.
 
 ### Projects (`<QA Compass folder>/projects/<KEY>.json`, `src/projects.ts`)
 
@@ -316,7 +318,9 @@ the check is for. Server and Data Center are not supported: their REST API is a 
   `region` picks one of Xray's own hosts (`XRAY_REGIONS`: global, us, eu, au), so a profile handed
   over by someone else cannot send the Xray key to an address of their choosing — the same reason
   `useAtlassianSite()` refuses a site no `*_JIRA_BASE_URL` points at. `project:init --xray <region>`
-  writes Xray's defaults, `Test` and `is tested by`, and asks Xray nothing.
+  writes Xray's defaults, `Test` and `is tested by`, and asks Xray nothing. The setup page offers
+  Xray beside QMetry: it tries the pasted client id and secret with `setup:check xray` (one sign-in)
+  before it keeps them, then runs `project:init --xray`, and says that `tool:check` comes next.
 - **The key is an Xray API key** — `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET`, site-prefixed like
   the QMetry key — exchanged at `POST /api/v2/authenticate` for a token that Xray answers as a bare
   JSON string and that lives in the process only. That call goes through `request()`, not

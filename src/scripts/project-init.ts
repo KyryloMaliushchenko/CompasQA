@@ -126,10 +126,11 @@ async function main() {
   if (xrayRegion !== undefined) {
     // Xray's own defaults. Nothing is asked of Xray here: tool:check is what tries the key and these names.
     xray = { region: xrayRegion as XrayRegion, testIssueType: "Test", coverageLink: "is tested by" };
+    const keySet = Boolean(process.env["XRAY_CLIENT_ID"]?.trim() && process.env["XRAY_CLIENT_SECRET"]?.trim());
     notes.push(
       `xray: testIssueType "Test" and coverageLink "is tested by" are Xray's defaults — edit them if your admin renamed either`,
-      `xray: experimental. Set XRAY_CLIENT_ID and XRAY_CLIENT_SECRET in ${compassPaths().env}, then run qa-compass tool:check ${key}: ` +
-        "until it passes, QA Compass reads nothing from Xray",
+      `xray: experimental. ${keySet ? "Run" : `Set XRAY_CLIENT_ID and XRAY_CLIENT_SECRET in ${compassPaths().env}, then run`} ` +
+        `qa-compass tool:check ${key}: until it passes, QA Compass reads nothing from Xray`,
     );
   } else if (args.includes("--no-qmetry")) {
     notes.push("qmetry: null (--no-qmetry)");

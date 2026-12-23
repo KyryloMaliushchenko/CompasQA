@@ -1,4 +1,5 @@
 import { postWrite } from './write.ts'
+import type { XrayRegion } from './xrayRegions.ts'
 
 /** What of QA Compass is set up on this machine — server/src/onboarding.ts, from the agent's setup:status. */
 export interface Onboarding {
@@ -9,6 +10,8 @@ export interface Onboarding {
   envFileExists: boolean
   jira: { baseUrl: string | null; email: string | null; tokenSet: boolean; accountIdSet: boolean; complete: boolean }
   qmetry: { baseUrl: string | null; keySet: boolean }
+  /** Both halves of an Xray API key saved; the region is each project's own. */
+  xray: { keySet: boolean }
   figma: { tokenSet: boolean }
   productionHosts: string[]
   defaultProject: string | null
@@ -52,10 +55,13 @@ export interface AddedProject {
 
 export function addProject(input: {
   key: string
-  testManagement: 'qmetry' | 'none'
+  testManagement: 'qmetry' | 'xray' | 'none'
   region?: 'us' | 'au'
   apiKey?: string
   qmetryLink?: string
+  xrayRegion?: XrayRegion
+  clientId?: string
+  clientSecret?: string
   replace?: boolean
 }) {
   return postWrite<AddedProject>('/api/onboarding/project', input)

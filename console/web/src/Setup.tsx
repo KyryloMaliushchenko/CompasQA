@@ -9,6 +9,7 @@ import {
   type AddedProject,
   type Onboarding,
 } from './onboarding.ts'
+import { XRAY_REGIONS, type XrayRegion } from './xrayRegions.ts'
 
 /**
  * Setting QA Compass up, for somebody who has just installed it — and later for changing what they
@@ -260,7 +261,6 @@ function JiraStep({ status, onChanged }: { status: Onboarding; onChanged: () => 
   )
 }
 
-// Xray is set up from the command line for now (project:init --xray), and so has no choice below.
 const TOOL_NAME: Record<Onboarding['projects'][number]['testManagement'], string> = {
   qmetry: 'QMetry',
   xray: 'Xray (experimental)',
@@ -269,10 +269,13 @@ const TOOL_NAME: Record<Onboarding['projects'][number]['testManagement'], string
 
 function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () => Promise<void> }) {
   const [key, setKey] = useState('')
-  const [testManagement, setTestManagement] = useState<'qmetry' | 'none'>('none')
+  const [testManagement, setTestManagement] = useState<'qmetry' | 'xray' | 'none'>('none')
   const [region, setRegion] = useState<'us' | 'au'>(regionOf(status.qmetry.baseUrl))
   const [apiKey, setApiKey] = useState('')
   const [qmetryLink, setQmetryLink] = useState('')
+  const [xrayRegion, setXrayRegion] = useState<XrayRegion>('global')
+  const [clientId, setClientId] = useState('')
+  const [clientSecret, setClientSecret] = useState('')
   const [replace, setReplace] = useState(false)
   const [added, setAdded] = useState<AddedProject | null>(null)
   const { outcome, run, working } = useOutcome(onChanged)
@@ -281,8 +284,11 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
   const wanted = key.trim().toUpperCase()
   const exists = status.projects.some((project) => project.key === wanted)
   const usable = status.projects.some((project) => project.siteHasCredentials)
-  const canSend =
-    status.jira.complete && /^[A-Z][A-Z0-9]+$/.test(wanted) && (!exists || replace) && (testManagement === 'none' || apiKey.trim() || status.qmetry.keySet)
+  const toolReady =
+    testManagement === 'none' ||
+    (testManagement === 'qmetry' && Boolean(apiKey.trim() || status.qmetry.keySet)) ||
+    (testManagement === 'xray' && Boolean((clientId.trim() && clientSecret.trim()) || status.xray.keySet))
+  const canSend = status.jira.complete && /^[A-Z][A-Z0-9]+$/.test(wanted) && (!exists || replace) && toolReady
 
   return (
     <Step title="Your project" state={!status.jira.complete ? 'waiting' : usable ? 'done' : 'todo'}>
@@ -312,15 +318,19 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
           setAdded(null)
-          void run(`Reading ${wanted} from Jira${testManagement === 'qmetry' ? ' and QMetry' : ''}…`, async () => {
+          const asking = { qmetry: ' and QMetry', xray: ' and checking the Xray key', none: '' }[testManagement]
+          void run(`Reading ${wanted} from Jira${asking}…`, async () => {
             const result = await addProject({
               key: wanted,
               testManagement,
               ...(testManagement === 'qmetry' ? { region, apiKey, qmetryLink } : {}),
+              ...(testManagement === 'xray' ? { xrayRegion, clientId, clientSecret } : {}),
               replace,
             })
             setAdded(result)
             setApiKey('')
+            setClientId('')
+            setClientSecret('')
             setReplace(false)
             setKey('')
             return withNote(`${result.key} "${result.name}" is set up.`, result.note)
@@ -348,9 +358,13 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
             <input type="radio" name="tm" checked={testManagement === 'qmetry'} onChange={() => setTestManagement('qmetry')} />
             QMetry Test Management for Jira
           </label>
+          <label className="setup-choice">
+            <input type="radio" name="tm" checked={testManagement === 'xray'} onChange={() => setTestManagement('xray')} />
+            Xray Cloud — experimental
+          </label>
           <label className="setup-choice" aria-disabled="true">
             <input type="radio" name="tm" disabled />
-            Xray, Zephyr Scale, TestRail — not supported yet
+            Zephyr Scale, TestRail — not supported yet
           </label>
         </fieldset>
         {testManagement === 'qmetry' && (
@@ -382,6 +396,51 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
             </label>
           </>
         )}
+        {testManagement === 'xray' && (
+          <>
+            <p className="meta prose">
+              Xray support was built from Xray's documentation: nobody working on QA Compass could try it. The key is
+              checked with Xray now. The test cases and runs are read only after <code>qa-compass tool:check</code> has
+              read real ones from your site, and nothing is ever written to Xray.
+            </p>
+            <label>
+              <span>
+                Xray region <span className="meta">— Global, unless your Xray keeps its data in one region</span>
+              </span>
+              <select value={xrayRegion} onChange={(event) => setXrayRegion(event.target.value as XrayRegion)}>
+                {(Object.keys(XRAY_REGIONS) as XrayRegion[]).map((name) => (
+                  <option key={name} value={name}>
+                    {XRAY_REGIONS[name]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>
+                Xray client id <span className="meta">— in Jira: Apps → Xray → API Keys</span>
+              </span>
+              <input
+                type="password"
+                value={clientId}
+                onChange={(event) => setClientId(event.target.value)}
+                placeholder={status.xray.keySet ? 'Saved — leave empty to keep it' : 'Paste the client id'}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+            <label>
+              Xray client secret
+              <input
+                type="password"
+                value={clientSecret}
+                onChange={(event) => setClientSecret(event.target.value)}
+                placeholder={status.xray.keySet ? 'Saved — leave empty to keep it' : 'Paste the client secret'}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+          </>
+        )}
         {exists && (
           <label className="setup-choice">
             <input type="checkbox" checked={replace} onChange={(event) => setReplace(event.target.checked)} />
@@ -395,6 +454,12 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
         </div>
       </form>
       <OutcomeLine outcome={outcome} />
+      {added?.testManagement === 'xray' && (
+        <p className="notice">
+          Next, in a terminal: <code>qa-compass tool:check {added.key}</code>. Until it has read real test cases and
+          runs from your site, the stories of {added.key} show no test cases or runs from Xray.
+        </p>
+      )}
       {added && added.notes.length > 0 && (
         <div className="setup-notes">
           <p className="meta">Worth a look — what was guessed or not found:</p>

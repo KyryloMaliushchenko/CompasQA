@@ -133,8 +133,8 @@ a `CLAUDE_PATH` that points at no file stops the server, since it is a typo.
   not "no tool": its stage shows `ToolCheckNote`, the command that switches it on, and the rail
   says `waits for tool:check` — "no test cases" there would be a claim about coverage nobody made.
 - **The setup page has a third list, and it changes only this machine.** `SETUP_COMMANDS` in
-  `server/src/onboarding.ts` — `setup:status`, `setup:check`, `project:init` — read Jira, QMetry
-  and Figma and write the viewer's own `.env` and profiles, nothing the team sees. Its runner does
+  `server/src/onboarding.ts` — `setup:status`, `setup:check`, `project:init` — read Jira, QMetry,
+  Xray and Figma and write the viewer's own `.env` and profiles, nothing the team sees. Its runner does
   not go through `agent.ts` on purpose: a check of a mistyped token must not paint Jira red in the
   header, which reports how Jira answers the values in use. A typed value is checked by
   `setup:check` in that one child's environment before `keep()` writes it, and `keep()` also sets

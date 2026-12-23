@@ -5,7 +5,7 @@ import { findSitePrefix, normalizeSiteUrl } from "./config.js";
  * act on. Pure: `setup:status` and `setup:check` gather the facts, this decides what they say.
  *
  * "Ready" means the two things every part of QA Compass needs: a Jira Cloud site it can sign in to,
- * and one project profile. Everything else — QMetry, Figma, production hosts — belongs to a feature
+ * and one project profile. Everything else — QMetry, Xray, Figma, production hosts — belongs to a feature
  * and is offered, not required, because a team without QMetry must not be told it is half set up.
  */
 
@@ -36,6 +36,8 @@ export interface SetupStatus {
   envFileExists: boolean;
   jira: { baseUrl: string | null; email: string | null; tokenSet: boolean; accountIdSet: boolean; complete: boolean };
   qmetry: { baseUrl: string | null; keySet: boolean };
+  /** Whether both halves of an Xray API key are set; the region is a project's, in its profile. */
+  xray: { keySet: boolean };
   figma: { tokenSet: boolean };
   productionHosts: string[];
   defaultProject: string | null;
@@ -68,6 +70,7 @@ export function setupStatus(facts: SetupFacts): SetupStatus {
     envFileExists: facts.envFileExists,
     jira,
     qmetry: { baseUrl: filled(env["QMETRY_BASE_URL"]), keySet: Boolean(filled(env["QMETRY_API_KEY"])) },
+    xray: { keySet: Boolean(filled(env["XRAY_CLIENT_ID"]) && filled(env["XRAY_CLIENT_SECRET"])) },
     figma: { tokenSet: Boolean(filled(env["FIGMA_API_TOKEN"])) },
     productionHosts: (env["PRODUCTION_HOSTS"] ?? "")
       .split(",")
@@ -145,7 +148,7 @@ export function explainCheckFailure(service: CheckedService, status: number | nu
   }
   if (service === "xray") {
     if (status === 401 || status === 403) {
-      return "Xray did not accept this API key. Check XRAY_CLIENT_ID and XRAY_CLIENT_SECRET (Jira → Apps → Xray → API Keys) and the profile's xray.region.";
+      return "Xray did not accept this API key in this region. The key is a client id and secret (XRAY_CLIENT_ID, XRAY_CLIENT_SECRET) from Jira → Apps → Xray → API Keys.";
     }
     if (status === 400) return `Xray refused the question QA Compass asked: ${first}`;
   }

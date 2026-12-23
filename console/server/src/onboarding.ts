@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { updateEnvFile } from "../../../src/envFile.ts";
 import { setOutsideTheFile } from "../../../src/home.ts";
 import { jiraTokenFor, QMETRY_REGIONS, siteFromLink } from "../../../src/setup.ts";
+import { XRAY_REGIONS } from "../../../src/testManagement/xrayMapping.ts";
 import { claudeProblem } from "./claudeRun.ts";
 import { folders } from "./compassFolder.ts";
 import { config } from "./config.ts";
@@ -159,7 +160,9 @@ export async function addProject(body: Record<string, unknown>): Promise<unknown
   const key = text(body["key"], 20).toUpperCase();
   if (!/^[A-Z][A-Z0-9]+$/.test(key)) throw new SetupInputError("A project key is letters and digits, such as PROJ.");
   const testManagement = body["testManagement"];
-  if (testManagement !== "qmetry" && testManagement !== "none") throw new SetupInputError("Choose where the project keeps its test cases.");
+  if (testManagement !== "qmetry" && testManagement !== "xray" && testManagement !== "none") {
+    throw new SetupInputError("Choose where the project keeps its test cases.");
+  }
 
   if (!process.env["JIRA_BASE_URL"]?.trim() || !process.env["JIRA_API_TOKEN"]?.trim()) {
     throw new SetupInputError("Connect your Jira site first: the project is read from it.");
@@ -170,6 +173,22 @@ export async function addProject(body: Record<string, unknown>): Promise<unknown
 
   if (testManagement === "none") {
     args.push("--no-qmetry");
+  } else if (testManagement === "xray") {
+    // The region is picked from Xray's own list, never typed: the key goes to Xray's hosts only.
+    const region = text(body["xrayRegion"], 20);
+    if (!Object.hasOwn(XRAY_REGIONS, region)) throw new SetupInputError("Choose the region of your Xray API key.");
+    // An empty field keeps the saved half. A client id and a secret are a pair, so a new id with the
+    // old secret simply fails the check below, and nothing is saved.
+    const clientId = text(body["clientId"]) || process.env["XRAY_CLIENT_ID"]?.trim() || "";
+    const clientSecret = text(body["clientSecret"]) || process.env["XRAY_CLIENT_SECRET"]?.trim() || "";
+    if (!clientId || !clientSecret) {
+      throw new SetupInputError("Paste the Xray API key's client id and secret — in Jira: Apps → Xray → API Keys.");
+    }
+    const values = { XRAY_CLIENT_ID: clientId, XRAY_CLIENT_SECRET: clientSecret };
+    const answer = (await runSetup("setup:check", ["xray", "--project", key, "--region", region], values)) as CheckAnswer;
+    if (!answer.ok) throw new SetupInputError(answer.problem ?? "Xray did not accept this key.");
+    note = overriddenNote(keep(values));
+    args.push("--xray", region);
   } else {
     const region = body["region"];
     if (region !== "us" && region !== "au") throw new SetupInputError("Choose the QMetry region your Jira site uses.");

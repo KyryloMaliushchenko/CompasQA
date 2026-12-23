@@ -100,9 +100,11 @@ qa-compass project:init PROJ            # writes ~/.qa-compass/projects/PROJ.jso
 qa-compass project:init PROJ --xray global   # the same, for a project that keeps its tests in Xray Cloud
 ```
 
-For Xray, put the API key Xray gives you (Jira › Apps › Xray › API Keys) in `.env` as
-`XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET`, then run `qa-compass tool:check PROJ`: QA Compass reads
-nothing from Xray until that check has read real cases and runs there.
+For Xray, choose **Xray Cloud** on the setup page and paste the API key Xray gives you
+(Jira › Apps › Xray › API Keys): its client id and secret are tried with Xray before they are
+saved. In a terminal, put them in `.env` as `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` instead.
+Then run `qa-compass tool:check PROJ`: QA Compass reads nothing from Xray until that check has
+read real cases and runs there.
 
 Read the file it writes. It holds ids, never tokens, so you can hand it to teammates on the same
 project: they put it in their own `projects/` folder instead of running `project:init` again.

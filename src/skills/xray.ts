@@ -55,6 +55,14 @@ function tokenFor(host: string): Promise<string> {
   return token;
 }
 
+/**
+ * Whether Xray accepts the API key in this region: one sign-in, and the token is thrown away. What
+ * the setup page asks before it saves a key, so a key that does not work is never kept.
+ */
+export async function checkXrayKey(region: XrayRegion): Promise<void> {
+  await authenticate(XRAY_REGIONS[region]);
+}
+
 /** Xray's GraphQL errors, in a sentence. Only their messages: GraphQL errors carry no credential. */
 export function graphqlErrorMessage(label: string, errors: unknown): string | null {
   if (!Array.isArray(errors) || errors.length === 0) return null;

@@ -43,6 +43,14 @@ test("with several profiles the default project is only the one named", () => {
   assert.equal(setupStatus({ ...FACTS, env: { ...JIRA, JIRA_PROJECT_KEY: "BBB" }, profiles }).defaultProject, "BBB");
 });
 
+test("an Xray key is set only when both of its halves are, and neither is ever repeated", () => {
+  assert.deepEqual(setupStatus(FACTS).xray, { keySet: false });
+  assert.deepEqual(setupStatus({ ...FACTS, env: { XRAY_CLIENT_ID: "id-value" } }).xray, { keySet: false });
+  const both = setupStatus({ ...FACTS, env: { XRAY_CLIENT_ID: "id-value", XRAY_CLIENT_SECRET: "secret-value" } });
+  assert.deepEqual(both.xray, { keySet: true });
+  assert.equal(/id-value|secret-value/.test(JSON.stringify(both)), false);
+});
+
 test("production hosts are read as a list", () => {
   assert.deepEqual(setupStatus({ ...FACTS, env: { PRODUCTION_HOSTS: " app.example.com, ,www.example.com" } }).productionHosts, [
     "app.example.com",
@@ -65,6 +73,8 @@ test("a failed check says what to do, by service and status", () => {
   assert.match(explainCheckFailure("jira", null, "fetch failed (ECONNREFUSED)"), /refused or cut/);
   assert.match(explainCheckFailure("qmetry", 404, "returned 404: QMetry ... is not enabled for this Space"), /not enabled/);
   assert.match(explainCheckFailure("qmetry", 401, "returned 401"), /region/);
+  assert.match(explainCheckFailure("xray", 401, "Xray API (authenticate) returned 401"), /XRAY_CLIENT_ID.*Apps → Xray → API Keys/);
+  assert.match(explainCheckFailure("xray", 429, "Xray API (tests) returned 429"), /^Xray is limiting requests/);
   assert.match(explainCheckFailure("figma", 403, "returned 403"), /File content: Read/);
   assert.match(explainCheckFailure("figma", 503, "returned 503"), /error of its own/);
 });
