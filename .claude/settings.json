@@ -20,6 +20,7 @@
       "Bash(qa-compass paths)",
       "Bash(qa-compass paths *)",
       "Bash(qa-compass setup:status)",
+      "Bash(qa-compass tool:check *)",
       "Bash(qa-compass setup:check *)",
       "Read(~/.qa-compass/analyses/**)",
       "Read(~/.qa-compass/bug-drafts/**)",

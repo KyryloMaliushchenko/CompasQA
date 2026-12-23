@@ -128,7 +128,10 @@ a `CLAUDE_PATH` that points at no file stops the server, since it is a typo.
   where the agent's guard hook asks before each one.
 - **A stage asks what the project's tool can do** (`issue.project.testManagement.can`), never
   whether it is QMetry: a project that keeps its cases in no tool gets a stage saying so and no
-  request at all, and the header shows the QMetry pill only once QMetry has been asked.
+  request at all, and the header shows the QMetry pill only once QMetry has been asked. A read an
+  experimental tool holds back until `tool:check` passes it (`awaitsCheck`, `awaitingCheck`) is
+  not "no tool": its stage shows `ToolCheckNote`, the command that switches it on, and the rail
+  says `waits for tool:check` — "no test cases" there would be a claim about coverage nobody made.
 - **The setup page has a third list, and it changes only this machine.** `SETUP_COMMANDS` in
   `server/src/onboarding.ts` — `setup:status`, `setup:check`, `project:init` — read Jira, QMetry
   and Figma and write the viewer's own `.env` and profiles, nothing the team sees. Its runner does

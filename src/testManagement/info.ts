@@ -7,12 +7,14 @@ import type { TestManagementInfo } from "./types.js";
 export const QMETRY_INFO: TestManagementInfo = {
   kind: "qmetry",
   label: "QMetry",
+  maturity: "verified",
   can: { readCases: true, createCases: true, readRuns: true, createCycles: true, reportRuns: true, automationFlow: true },
 };
 
 export const NONE_INFO: TestManagementInfo = {
   kind: "none",
   label: "no test management tool",
+  maturity: "verified",
   can: { readCases: false, createCases: false, readRuns: false, createCycles: false, reportRuns: false, automationFlow: false },
 };
 

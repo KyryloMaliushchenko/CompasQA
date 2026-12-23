@@ -57,6 +57,16 @@ If a prompt would have to get something right by discipline — a required field
 escape — it belongs in `src/`, where it can be enforced and tested. A new kind of analysis belongs
 in a skill.
 
+## Adding a test management tool
+
+An adapter lives in `src/testManagement/` and implements `TestManagementAdapter`; the console and
+the skills ask its `can` flags, never which tool it is. If you cannot try it against the real tool,
+mark it `maturity: "experimental"` and declare only reads. QA Compass then offers it to a person
+only after `qa-compass tool:check` has passed on their own site, so a wrong guess about the API
+switches a feature off instead of showing wrong numbers. People who have the tool can send you
+what it really answers with `tool:check --shapes` — field names and types, no values. Writes come
+once someone has tried the adapter against the tool and it is marked `verified`.
+
 ## Rules that are easy to break
 
 - **Nothing from a real company.** No ticket keys, hosts, field ids, names or screenshots from

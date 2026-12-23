@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { TestManagement } from './issue.ts'
+import { awaitsCheck, type TestManagement } from './issue.ts'
 import {
   CHECK_CLASS,
   firstLine,
@@ -14,6 +14,7 @@ import { environmentName } from './environments.ts'
 import { useCopy } from './copy.ts'
 import { CreateCycle } from './CreateCycle.tsx'
 import { Stage } from './Stage.tsx'
+import { ToolCheckNote } from './ToolCheckNote.tsx'
 import { groupBy, type StoryTestCases, type TestCase } from './testCases.ts'
 import type { TestRuns } from './testRuns.ts'
 import type { AgentData } from './useAgentData.ts'
@@ -55,6 +56,13 @@ export function TestCasesStage({
   /** Each case's result in the UI suite's newest run that tried it; null until read, or with no suite. */
   suiteResults: Record<string, CaseResult> | null
 }) {
+  if (awaitsCheck(testManagement, 'readCases')) {
+    return (
+      <Stage id="stage-cases" title="Test cases">
+        <ToolCheckNote tool={testManagement} projectKey={projectKey} what="the test cases linked to a story" />
+      </Stage>
+    )
+  }
   if (!testManagement.can.readCases) {
     return (
       <Stage id="stage-cases" title="Test cases">

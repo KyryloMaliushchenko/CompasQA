@@ -43,6 +43,10 @@ export interface TestManagement {
   kind: 'qmetry' | 'none'
   /** For sentences: "Asking QMetry…". */
   label: string
+  /** "experimental": built from the tool's documentation; it reads only what `tool:check` has passed here. */
+  maturity: 'verified' | 'experimental'
+  /** What an experimental tool holds back until `qa-compass tool:check` passes it on this computer. */
+  awaitingCheck?: (keyof TestManagement['can'])[]
   can: {
     readCases: boolean
     createCases: boolean
@@ -52,6 +56,11 @@ export interface TestManagement {
     reportRuns: boolean
     automationFlow: boolean
   }
+}
+
+/** Whether the tool holds this back until a `tool:check` passes it — as opposed to never doing it. */
+export function awaitsCheck(tool: TestManagement, capability: keyof TestManagement['can']): boolean {
+  return tool.awaitingCheck?.includes(capability) ?? false
 }
 
 /**

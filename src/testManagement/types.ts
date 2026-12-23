@@ -28,11 +28,22 @@ export interface TestManagementCapabilities {
   automationFlow: boolean;
 }
 
+export type CapabilityName = keyof TestManagementCapabilities;
+
 export interface TestManagementInfo {
   kind: TestManagementKind;
   /** The tool as people name it, for sentences: "the test cases in QMetry". */
   label: string;
+  /**
+   * "verified": built and tried against the tool by QA Compass's maintainers — what it declares is
+   * offered. "experimental": built from the tool's documentation, by people who could not try it.
+   * It only reads, and each read is offered only after `tool:check` has done it with real data on
+   * this computer (src/testManagement/check.ts).
+   */
+  maturity: "verified" | "experimental";
   can: TestManagementCapabilities;
+  /** What an experimental tool declares and holds back until `tool:check` passes it here. */
+  awaitingCheck?: CapabilityName[];
 }
 
 /** One test case linked to a story, in any tool. */
@@ -90,5 +101,16 @@ export class NotSupportedError extends Error {
         : `${what} is not something QA Compass can do with ${info.label} yet.`,
     );
     this.name = "NotSupportedError";
+  }
+}
+
+/** Asked of an experimental tool for something no `tool:check` has passed on this computer yet. */
+export class NotCheckedError extends NotSupportedError {
+  constructor(info: TestManagementInfo, projectKey: string) {
+    super(info, "this");
+    this.message =
+      `${info.label} support in QA Compass is experimental: it reads from your site once a check has read real data there. ` +
+      `Run: qa-compass tool:check ${projectKey}`;
+    this.name = "NotCheckedError";
   }
 }

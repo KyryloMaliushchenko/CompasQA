@@ -1,11 +1,12 @@
 import { KeyPreview } from './KeyPreview.tsx'
-import type { TestManagement } from './issue.ts'
+import { awaitsCheck, type TestManagement } from './issue.ts'
 import { ReportRun } from './ReportRun.tsx'
 import { RetestQueue } from './RetestQueue.tsx'
 import { StatusBadge } from './StatusBadge.tsx'
 import { RUN_SKILLS } from './skills.ts'
 import { SkillCommands } from './SkillCommands.tsx'
 import { Stage } from './Stage.tsx'
+import { ToolCheckNote } from './ToolCheckNote.tsx'
 import { allGreen, OUTCOME_CLASS, outcomeOf, type TestRuns } from './testRuns.ts'
 import type { AgentData } from './useAgentData.ts'
 import './TestRunsStage.css'
@@ -29,6 +30,13 @@ export function TestRunsStage({
   executionSubtask: string | null
   runs: AgentData<TestRuns>
 }) {
+  if (awaitsCheck(testManagement, 'readRuns')) {
+    return (
+      <Stage id="stage-runs" title="Test runs">
+        <ToolCheckNote tool={testManagement} projectKey={projectKey} what="the runs of a story's test cases" />
+      </Stage>
+    )
+  }
   if (!testManagement.can.readRuns) {
     return (
       <Stage id="stage-runs" title="Test runs">

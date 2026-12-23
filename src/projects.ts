@@ -3,6 +3,7 @@ import path from "node:path";
 import { compassPaths } from "./home.js";
 import { normalizeSiteUrl, useAtlassianSite } from "./config.js";
 import { testManagementInfo } from "./testManagement/info.js";
+import { usableInfo } from "./testManagement/checkStore.js";
 import { QA_SUBTASK_ROLES, qaSubtaskPrefixConflict, type QaSubtaskConfig, type QaSubtaskRole } from "./qaSubtasks.js";
 
 /**
@@ -460,8 +461,9 @@ export function describeProject(profile: ProjectProfile) {
     site: profile.site,
     qmetryProjectId: profile.qmetry?.projectId ?? null,
     // The tool the project keeps its test cases in, and what QA Compass can do with it — what a
-    // page or a skill should ask, rather than whether this one is QMetry.
-    testManagement: testManagementInfo(profile),
+    // page or a skill should ask, rather than whether this one is QMetry. An experimental tool's
+    // reads are on only once tool:check has passed them on this computer.
+    testManagement: usableInfo(testManagementInfo(profile), profile.key),
     confluenceSpaces: profile.confluenceSpaces,
     jiraFieldsNotConfigured: JIRA_FIELD_ROLES.filter((role) => !profile.jira.fields[role]),
     // Whether the team keeps "[QA] Design/Execute…" sub-tasks; without it a missing one is no gap.

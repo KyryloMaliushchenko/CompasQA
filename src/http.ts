@@ -99,13 +99,29 @@ export async function request(
   }
 }
 
+/** Sees each JSON answer as it arrives: method, URL and the parsed body. */
+export type JsonObserver = (method: string, url: string, body: unknown) => void;
+
+let jsonObserver: JsonObserver | null = null;
+
+/**
+ * Lets `tool:check` describe the shape of what a tool answered (src/testManagement/check.ts),
+ * which it does from the bodies alone and never stores a value of. Null stops it. Nothing else
+ * should watch: this sees every answer of the process, Jira's included.
+ */
+export function observeJsonResponses(observer: JsonObserver | null): void {
+  jsonObserver = observer;
+}
+
 export async function requestJson<T>(
   url: string,
   init: RequestInit,
   options: HttpOptions,
 ): Promise<T> {
   const response = await request(url, init, options);
-  return (await response.json()) as T;
+  const body: unknown = await response.json();
+  jsonObserver?.((init.method ?? "GET").toUpperCase(), url, body);
+  return body as T;
 }
 
 /**

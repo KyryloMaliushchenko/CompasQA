@@ -9,7 +9,7 @@ import { compassPaths, type CompassPaths } from "../home.js";
  */
 
 const USAGE = `Usage:
-  qa-compass paths [home|env|projects|analyses|bugDrafts|consoleKey|consoleOpen]`;
+  qa-compass paths [home|env|projects|analyses|bugDrafts|checks|consoleKey|consoleOpen]`;
 
 function main() {
   const paths = compassPaths();

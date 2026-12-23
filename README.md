@@ -139,6 +139,11 @@ with npm has no `automation/` folder, and its `ui` commands say so.
 - **No QMetry? The analysis still works.** A project that keeps its test cases elsewhere, or
   nowhere, gets the same review and the same test case table; `qa-compass cases:export PROJ-123`
   (or **Export as CSV** in the console) turns the cases into CSV, one row per step.
+- **A tool nobody here could try is checked on yours.** Support for a test management tool that
+  QA Compass's maintainers could not try is marked *experimental*: it only reads, and only once
+  `qa-compass tool:check PROJ` has read real cases and runs from your site with your own key.
+  `--shapes report.json` writes what the tool answered as field names and types, without a single
+  value — read it, and attach it to an issue if you want to help fix the adapter.
 - **Production is never a target.** List your production hosts in `PRODUCTION_HOSTS`; the suite
   refuses them in code, and refuses every run until the list is set.
 - **Your reports are yours.** Each analysis is saved as `<KEY>.html` in your QA Compass folder,

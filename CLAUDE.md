@@ -43,6 +43,7 @@ qa-compass qmetry:folder "<folder-url>" ["<sub-folder name>"]   # resolve a past
 qa-compass qmetry:by-tickets <KEY> [KEY ...] [--siblings [--regression-only]]   # QMetry test cases linked to those tickets with status, grouped by folder; --siblings adds unlinked neighbours
 qa-compass cases:export <STORY-KEY> [--only 1,3] [--out <file>|-]   # the test cases a saved analysis suggests as CSV, one row per step (src/caseExport.ts), for importing into Xray, Zephyr Scale, TestRail or a spreadsheet; beside the analysis as <KEY>.testcases.csv unless --out. Local only
 qa-compass cases:story <STORY-KEY>          # read-only JSON: the test cases linked to one story in the project's test management tool (`src/testManagement/`; `tool` names it), each with its key, summary, status, priority, folder path and link — for programs such as the QA Compass
+qa-compass tool:check <PROJECT_KEY> [--story <KEY>] [--shapes <file>]   # read-only toward the tool: reads one story's test cases and runs through the project's adapter and checks that what came back adds up (src/testManagement/check.ts, runCheck.ts) — without --story, the five most recently updated stories until one has cases. The result is kept in `<home>/checks/<KEY>.json`; an experimental tool reads only what it passed there. --shapes also writes the shape of every answer, field names and types without a value, for the person to read and attach to an issue if they choose. A failed check is an answer: JSON, exit 0
 qa-compass runs:story <STORY-KEY>           # read-only JSON, through the project's tool (QMetry today): every test cycle holding the story's cases (found from the cases, one request each — cycles cannot be found by ticket), the results of the story's cases there, cases in no cycle, `casesExecuted` (the story's cases with a result in at least one cycle, each counted once — summing the cycles counts a case twice), the bugs linked to their executions with Jira's `statusCategory`, `retest` (`retestQueue`): each execution whose bug Jira calls done while the case still fails or is blocked in that cycle, with the case's results in its other cycles listed beside it rather than used to drop it — QMetry gives no dates here, so a Pass elsewhere may predate the bug — and `outcomes`: what each result name in the report means (pass, fail, blocked, not-run, other), which is what the console counts and colours by
 qa-compass qa:my-stories [PROJECT_KEY]      # read-only JSON: the stories with open QA sub-tasks assigned to you (currentUser() = the token's owner), each with its QA sub-tasks, saved analysis and linked test cases by status — no runs, which cost a request per case
 qa-compass qa:attention [PROJECT_KEY] [--text]   # read-only: the same stories, plus what of them is unfinished — requirements edited since the analysis, execution in progress with nothing linked or no analysis saved, an analysis whose suggested cases never reached QMetry, open questions. One changelog read per analysed story; --text prints it as lines for a terminal or a scheduled run
@@ -70,7 +71,7 @@ qa-compass report:save <KEY> --kind deep|short|questions|epic   # render <KEY>.m
 qa-compass report:save --rebuild-index                            # re-render the index; drops cards whose report file is gone
 qa-compass setup:status                     # read-only JSON: what is set up on this machine — the Jira connection (token reported as set or not, never printed), QMetry and Figma, production hosts, the profiles (and the ones that do not load), and `ready`: a complete Jira connection plus one profile on a site it can sign in to. Local files only
 qa-compass setup:check jira | qmetry --project <KEY> | figma   # read-only JSON: asks the service whether the credentials in the environment work — who you are in Jira (and that it is Cloud), that QMetry answers for the project, who the Figma token is. A failed check is {"ok": false, "problem": "<what to do>"} with exit 0; the console runs it with typed values in that one process's environment before saving anything
-qa-compass paths [home|env|projects|analyses|bugDrafts|consoleKey|consoleOpen]   # where the user's own files are (src/home.ts): all as JSON, or one as a bare path; no network, no credentials (consoleKey is the key file's path, never the key)
+qa-compass paths [home|env|projects|analyses|bugDrafts|checks|consoleKey|consoleOpen]   # where the user's own files are (src/home.ts): all as JSON, or one as a bare path; no network, no credentials (consoleKey is the key file's path, never the key)
 qa-compass console [--no-open] [--no-build] [--link]            # the console in one command: builds console/web/dist when it is missing or older than its sources, starts the server in this process (it serves the page too, on 127.0.0.1:3101) and opens the browser; one already running is only opened. Its API answers only a browser holding the console's key (~/.qa-compass/console.key), which the browser is given by the file it opens; --link prints a link carrying the key for another browser or for the dev page, and does nothing else
 qa-compass analysis:status <KEY>                                  # read-only JSON: whether your analyses folder holds an analysis of the story, when it was saved, its kind, open questions and suggested test cases — for programs such as the QA Compass
 qa-compass analysis:detail <KEY>                                  # read-only JSON: the same, plus the open questions and the suggested test cases themselves — what the QA Compass ticks before calling jira:report-questions --only / qmetry:create --only
@@ -120,6 +121,20 @@ is not about one tool asks it: `cases:story`, `runs:story`, `qa:my-stories`, `qa
   `readCases`, `createCases`, `readRuns`, `createCycles`, `reportRuns` and `automationFlow`, and
   `describeProject()` carries it as `project.testManagement`, which is what the console and the
   skills read. A capability that is false is not offered at all.
+- **A tool nobody here can try ships as experimental, and is proven on its users' sites.** Nobody
+  can keep an account with every tool, so an adapter built from a tool's documentation is marked
+  `maturity: "experimental"` (`verified` is one its maintainers tried). It reads only, and each read
+  is switched on for a project only once `tool:check` has done it with real data on that computer
+  (`infoAfterCheck`, `gatedAdapter` in `src/testManagement/check.ts`; `describeProject()` and
+  `testManagementFor()` apply it, and `declaredTestManagement()` is the adapter as declared, for
+  the check itself). A read that has not passed is refused with `NotCheckedError`, which names the
+  command. A check passes only on evidence: stories without cases, or cases in no cycle, are
+  `skipped`, not `passed`, and an answer whose counts do not add up `fails`. A write cannot be
+  proven by reading, so an experimental tool writes nothing; a verified one reads every write
+  back as it happens. `--shapes` describes each answer without a value: no host, no query, ids and
+  keys in a path as `{id}`, a field name that looks like data as `<key>`, digits in a name as `<n>`
+  (`observeJsonResponses()` in `src/http.ts` is the hook, and nothing but the check may use it).
+  It is written to a file and goes nowhere by itself.
 - **A run result is shown in the tool's words and judged by its outcome.** QMetry writes `Pass`,
   another tool `PASSED`, and a project may add results of its own. Each adapter passes a
   vocabulary (`src/testManagement/results.ts`) that gives a name one of five outcomes — pass,

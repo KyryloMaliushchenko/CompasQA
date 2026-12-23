@@ -59,6 +59,7 @@ export const SCRIPT_COMMANDS = {
   "runs:story": "runs-story.ts",
   "setup:check": "setup-check.ts",
   "setup:status": "setup-status.ts",
+  "tool:check": "tool-check.ts",
 } as const satisfies Record<string, `${string}.ts`>;
 
 /**
@@ -99,6 +100,7 @@ export const COMMAND_AREAS: Record<string, string> = {
   ui: "The UI suite through Playwright",
   project: "Project profiles",
   setup: "Setting up: what is missing, and whether a connection works",
+  tool: "Your test management tool: what QA Compass can really do with it",
   paths: "Your QA Compass folder",
   docs: "Documentation",
   console: "The console: your stories in the browser",
