@@ -103,8 +103,8 @@ qa-compass project:init PROJ --xray global   # the same, for a project that keep
 For Xray, choose **Xray Cloud** on the setup page and paste the API key Xray gives you
 (Jira › Apps › Xray › API Keys): its client id and secret are tried with Xray before they are
 saved. In a terminal, put them in `.env` as `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` instead.
-Then run `qa-compass tool:check PROJ`: QA Compass reads nothing from Xray until that check has
-read real cases and runs there.
+Then press **Check PROJ now** on the setup page, or run `qa-compass tool:check PROJ`: QA Compass
+reads nothing from Xray until that check has read real cases and runs there.
 
 Read the file it writes. It holds ids, never tokens, so you can hand it to teammates on the same
 project: they put it in their own `projects/` folder instead of running `project:init` again.
@@ -150,7 +150,8 @@ with npm has no `automation/` folder, and its `ui` commands say so.
   (or **Export as CSV** in the console) turns the cases into CSV, one row per step.
 - **A tool nobody here could try is checked on yours.** Support for a test management tool that
   QA Compass's maintainers could not try is marked *experimental*: it only reads, and only once
-  `qa-compass tool:check PROJ` has read real cases and runs from your site with your own key.
+  a check has read real cases and runs from your site with your own key — the **Check** button on a
+  story or on the setup page, or `qa-compass tool:check PROJ`.
   `--shapes report.json` writes what the tool answered as field names and types, without a single
   value — read it, and attach it to an issue if you want to help fix the adapter.
 - **Production is never a target.** List your production hosts in `PRODUCTION_HOSTS`; the suite

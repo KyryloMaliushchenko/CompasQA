@@ -130,11 +130,21 @@ a `CLAUDE_PATH` that points at no file stops the server, since it is a typo.
   whether it is QMetry: a project that keeps its cases in no tool gets a stage saying so and no
   request at all, and the header shows the QMetry or Xray pill only once that tool has been asked. A read an
   experimental tool holds back until `tool:check` passes it (`awaitsCheck`, `awaitingCheck`) is
-  not "no tool": its stage shows `ToolCheckNote`, the command that switches it on, and the rail
-  says `waits for tool:check` — "no test cases" there would be a claim about coverage nobody made.
+  not "no tool": its stage shows `ToolCheckNote`, with a button that runs `tool:check` on that
+  story, and the rail says `waits for tool:check` — "no test cases" there would be a claim about
+  coverage nobody made. The check's answer carries the tool as this computer may now use it
+  (`testManagement`), and `IssueCard` keeps it, so a passing check switches the reads on in place:
+  the stages and the rail read the card's tool, not the one the story was opened with. Each
+  stage's note shows the line about its own read. The setup page offers the same button beside a
+  project whose `setup:status` entry lists `awaitingCheck`, without a story, so the agent tries
+  the project's most recently updated ones.
 - **The setup page has a third list, and it changes only this machine.** `SETUP_COMMANDS` in
-  `server/src/onboarding.ts` — `setup:status`, `setup:check`, `project:init` — read Jira, QMetry,
-  Xray and Figma and write the viewer's own `.env` and profiles, nothing the team sees. Its runner does
+  `server/src/onboarding.ts` — `setup:status`, `setup:check`, `project:init`, `tool:check` — read
+  Jira, QMetry, Xray and Figma and write the viewer's own `.env`, profiles and check results,
+  nothing the team sees. `tool:check` (`POST /api/tool-check`, `checkTool()`) takes a project key
+  and at most one story of that project, so no flag reaches the command — `--shapes` writes a file
+  at a chosen path and stays in the terminal — and it has five minutes, because reading a story's
+  runs in QMetry costs a request per test case. Its runner does
   not go through `agent.ts` on purpose: a check of a mistyped token must not paint Jira red in the
   header, which reports how Jira answers the values in use. A typed value is checked by
   `setup:check` in that one child's environment before `keep()` writes it, and `keep()` also sets

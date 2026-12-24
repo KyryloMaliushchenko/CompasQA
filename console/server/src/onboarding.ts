@@ -30,6 +30,9 @@ export const SETUP_COMMANDS = {
   "setup:check": "src/scripts/setup-check.ts",
   // Writes one local file, the profile, and nothing anyone else sees.
   "project:init": "src/scripts/project-init.ts",
+  // Reads the project's tool and writes one local file, the check's result: what switches an
+  // experimental tool's reads on for this computer. Nothing is written to the tool.
+  "tool:check": "src/scripts/tool-check.ts",
 } as const;
 type SetupCommand = keyof typeof SETUP_COMMANDS;
 
@@ -38,14 +41,17 @@ export class SetupCommandError extends Error {}
 
 // Discovering a project reads its fields and QMetry's: slower than a lookup, far from a run.
 const TIMEOUT_MS = 90_000;
+// A check reads a story's runs too, which in QMetry costs a request per test case.
+const TIMEOUTS: Partial<Record<SetupCommand, number>> = { "tool:check": 5 * 60_000 };
 
 // Not through agent.ts: a check with a mistyped token must not paint Jira red in the header, which
 // reports how Jira answers the values that are in use.
 async function runSetup(command: SetupCommand, args: string[], env: Record<string, string> = {}): Promise<unknown> {
+  const timeout = TIMEOUTS[command] ?? TIMEOUT_MS;
   try {
     const { stdout } = await execFileAsync(process.execPath, [config.tsxCli, join(config.agentPath, SETUP_COMMANDS[command]), ...args], {
       cwd: config.agentPath,
-      timeout: TIMEOUT_MS,
+      timeout,
       maxBuffer: 1024 * 1024,
       windowsHide: true,
       env: { ...process.env, ...env },
@@ -53,7 +59,7 @@ async function runSetup(command: SetupCommand, args: string[], env: Record<strin
     return JSON.parse(stdout) as unknown;
   } catch (error) {
     const failure = error as { killed?: boolean; stderr?: string };
-    if (failure.killed) throw new SetupCommandError(`${command} did not finish within ${TIMEOUT_MS / 1000} s`);
+    if (failure.killed) throw new SetupCommandError(`${command} did not finish within ${timeout / 1000} s`);
     const firstLine = failure.stderr?.split("\n").find((line) => line.trim())?.trim();
     throw new SetupCommandError(firstLine ?? `${command} failed without an error message`);
   }
@@ -204,6 +210,27 @@ export async function addProject(body: Record<string, unknown>): Promise<unknown
 
   const result = (await runSetup("project:init", args)) as Record<string, unknown>;
   return { ...result, note };
+}
+
+/**
+ * `tool:check` from the page: reads a story's test cases and runs through the project's tool and
+ * keeps the outcome on this computer, which is what switches an experimental tool's reads on. With
+ * a story it tries that one; without, the project's most recently updated stories. A failed check
+ * is an answer (JSON with the details), not an error. `--shapes` stays in the terminal: it writes a
+ * file at a path the person chooses, and the page has no business choosing paths.
+ */
+export async function checkTool(body: Record<string, unknown>): Promise<unknown> {
+  const project = text(body["project"], 20).toUpperCase();
+  if (!/^[A-Z][A-Z0-9]+$/.test(project)) throw new SetupInputError("A project key is letters and digits, such as PROJ.");
+  const args = [project];
+  const story = text(body["story"], 40).toUpperCase();
+  if (story) {
+    if (!/^[A-Z][A-Z0-9]+-\d+$/.test(story) || !story.startsWith(`${project}-`)) {
+      throw new SetupInputError(`${story} is not a story of ${project}.`);
+    }
+    args.push("--story", story);
+  }
+  return runSetup("tool:check", args);
 }
 
 export function saveSettings(body: Record<string, unknown>): { note: string | null } {

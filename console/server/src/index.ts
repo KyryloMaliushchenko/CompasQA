@@ -16,7 +16,7 @@ import { AskInputError, askThread, startAsk } from "./askRun.ts";
 import { analysisToCsv, readSavedAnalysis } from "../../../src/caseExport.ts";
 import { parseIdList } from "../../../src/testcases.ts";
 import { servicesHealth } from "./health.ts";
-import { addProject, connectFigma, connectJira, onboardingStatus, saveSettings, SetupCommandError, SetupInputError } from "./onboarding.ts";
+import { addProject, checkTool, connectFigma, connectJira, onboardingStatus, saveSettings, SetupCommandError, SetupInputError } from "./onboarding.ts";
 import { ClaudeBusyError, ClaudeUnavailableError, claudeProblem, currentRun, stopRun } from "./claudeRun.ts";
 import { isSkillId, listSkills, SkillInputError, startSkill } from "./skillRun.ts";
 import { folders } from "./compassFolder.ts";
@@ -123,6 +123,7 @@ app.post("/api/onboarding/jira", setupRoute(connectJira));
 app.post("/api/onboarding/project", setupRoute(addProject));
 app.post("/api/onboarding/figma", setupRoute(connectFigma));
 app.post("/api/onboarding/settings", setupRoute(saveSettings));
+app.post("/api/tool-check", setupRoute(checkTool));
 
 // Every route runs one agent command for one issue key, and answers the same way.
 function agentRoute(command: AgentCommand) {

@@ -84,7 +84,7 @@ export async function runToolCheck(input: CheckInput): Promise<ToolCheck> {
         "readCases",
         "skipped",
         `${adapter.info.label} answered for ${stories.join(", ")}, but none has test cases linked, so nothing was read to check. ` +
-          "Run it again with --story and a story that has some.",
+          "Check again on a story that has some.",
       );
     } else {
       const problems = problemsWithCases(cases);
@@ -114,7 +114,7 @@ export async function runToolCheck(input: CheckInput): Promise<ToolCheck> {
           "readRuns",
           "skipped",
           `${adapter.info.label} answered, but no cycle holds the cases of ${story}, so no result was read to check. ` +
-            "Run it again with --story and a story whose cases have run.",
+            "Check again on a story whose cases have run.",
         );
       } else {
         const results = runs.cycles.reduce((sum, cycle) => sum + cycle.cases, 0);

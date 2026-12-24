@@ -15,7 +15,15 @@ export interface Onboarding {
   figma: { tokenSet: boolean }
   productionHosts: string[]
   defaultProject: string | null
-  projects: { key: string; name: string; site: string; testManagement: 'qmetry' | 'xray' | 'none'; siteHasCredentials: boolean }[]
+  projects: {
+    key: string
+    name: string
+    site: string
+    testManagement: 'qmetry' | 'xray' | 'none'
+    /** What an experimental tool holds back until tool:check passes it on this computer. */
+    awaitingCheck?: string[]
+    siteHasCredentials: boolean
+  }[]
   brokenProfiles: { file: string; problem: string }[]
   claude: { path: string; problem: string | null; found: string[] }
   /** Variables the shell sets, which win over the file: a value saved for them is not the one used. */

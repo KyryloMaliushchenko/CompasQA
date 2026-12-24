@@ -20,6 +20,7 @@ import { setStoryRetest } from './tabStatus.ts'
 import type { StoryTestCases } from './testCases.ts'
 import { TestCasesStage } from './TestCasesStage.tsx'
 import { TestRunsStage } from './TestRunsStage.tsx'
+import type { ToolCheckResult } from './toolCheck.ts'
 import { allGreen, type TestRuns } from './testRuns.ts'
 import { useAgentData, type AgentData } from './useAgentData.ts'
 
@@ -48,9 +49,17 @@ export function IssueCard({ issue }: { issue: Issue }) {
   const cycleCreated = useCallback(() => setRunsVersion((version) => version + 1), [])
 
   const key = encodeURIComponent(issue.key)
+  // A tool:check run from this card switches an experimental tool's reads on without reopening the
+  // story: its answer carries the tool as this computer may now use it.
+  const [toolCheck, setToolCheck] = useState<ToolCheckResult | null>(null)
+  const checkedTool = toolCheck?.testManagement ?? null
+  const card = useMemo(
+    () => (checkedTool ? { ...issue, project: { ...issue.project, testManagement: checkedTool } } : issue),
+    [issue, checkedTool],
+  )
   // Null where there is nothing to ask: the stage and the strip both say so themselves, and the
   // call would be an agent run that can only fail.
-  const tool = issue.project.testManagement
+  const tool = card.project.testManagement
   const analysis = useAgentData<AnalysisDetail>(`/api/issue/${key}/analysis/detail`, analysisVersion)
   // The two QMetry reads are reused for ten minutes: they cost a request per test case, and
   // flipping between stories ran into QMetry's rate limit. The card says how old they are.
@@ -93,9 +102,9 @@ export function IssueCard({ issue }: { issue: Issue }) {
     if (green) celebrateOnce(issue.key, document.querySelector('.pipeline .step:last-child'))
   }, [green, issue.key])
 
-  const steps = pipelineSteps({ issue, analysis, changes, cases, runs })
+  const steps = pipelineSteps({ issue: card, analysis, changes, cases, runs })
   const header = useRef<HTMLElement>(null)
-  const status = useCopy(statusText(issue, steps, runs.kind === 'loaded' ? runs.data : null))
+  const status = useCopy(statusText(card, steps, runs.kind === 'loaded' ? runs.data : null))
   const refresh = useCallback(() => {
     setCasesVersion((version) => version + 1)
     setRunsVersion((version) => version + 1)
@@ -170,6 +179,8 @@ export function IssueCard({ issue }: { issue: Issue }) {
         automation={tool.can.automationFlow ? automation : null}
         onAutomationChanged={automationChanged}
         suiteResults={suiteResults.kind === 'loaded' ? suiteResults.data.byCase : null}
+        toolCheck={toolCheck}
+        onToolChecked={setToolCheck}
       />
 
       <TestRunsStage
@@ -179,6 +190,8 @@ export function IssueCard({ issue }: { issue: Issue }) {
         projectKey={issue.project.key}
         executionSubtask={executionSubtask}
         runs={runs}
+        toolCheck={toolCheck}
+        onToolChecked={setToolCheck}
       />
 
       <StoryHistoryStage key={`history:${issue.key}`} state={history} since={since} />

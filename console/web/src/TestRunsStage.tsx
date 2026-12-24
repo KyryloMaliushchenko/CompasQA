@@ -7,6 +7,7 @@ import { RUN_SKILLS } from './skills.ts'
 import { SkillCommands } from './SkillCommands.tsx'
 import { Stage } from './Stage.tsx'
 import { ToolCheckNote } from './ToolCheckNote.tsx'
+import type { ToolCheckResult } from './toolCheck.ts'
 import { allGreen, OUTCOME_CLASS, outcomeOf, type TestRuns } from './testRuns.ts'
 import type { AgentData } from './useAgentData.ts'
 import './TestRunsStage.css'
@@ -21,6 +22,8 @@ export function TestRunsStage({
   projectKey,
   executionSubtask,
   runs: state,
+  toolCheck,
+  onToolChecked,
 }: {
   issueKey: string
   site: string
@@ -29,11 +32,22 @@ export function TestRunsStage({
   /** The story's "[QA] Execute Test cases for …" sub-task, where the run was tracked. */
   executionSubtask: string | null
   runs: AgentData<TestRuns>
+  /** The last tool:check run from this card, which both stages show their line of. */
+  toolCheck: ToolCheckResult | null
+  onToolChecked: (result: ToolCheckResult) => void
 }) {
   if (awaitsCheck(testManagement, 'readRuns')) {
     return (
       <Stage id="stage-runs" title="Test runs">
-        <ToolCheckNote tool={testManagement} projectKey={projectKey} what="the runs of a story's test cases" />
+        <ToolCheckNote
+          tool={testManagement}
+          projectKey={projectKey}
+          storyKey={issueKey}
+          capability="readRuns"
+          what="the runs of a story's test cases"
+          result={toolCheck}
+          onChecked={onToolChecked}
+        />
       </Stage>
     )
   }

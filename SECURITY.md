@@ -76,8 +76,8 @@ browser then has to be given the new one.
 - Exported CSV defuses cells that a spreadsheet would run as formulas.
 
 **A tool QA Compass supports as experimental** — built from its documentation by people who could
-not try it — only reads, and only what `qa-compass tool:check` has passed on your computer. The
-check is read-only toward the tool and keeps its result in `~/.qa-compass/checks/`, which holds
+not try it — only reads, and only what `qa-compass tool:check` (or the console's **Check** button,
+which runs it) has passed on your computer. The check is read-only toward the tool and keeps its result in `~/.qa-compass/checks/`, which holds
 outcomes, never a credential. Its `--shapes` report describes the answers as field names and
 types: no values, no host or query, ids and keys in paths replaced, and a field name that looks
 like data or carries digits replaced too. It is written to a file you choose and goes nowhere by

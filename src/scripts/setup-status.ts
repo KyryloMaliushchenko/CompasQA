@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { compassPaths } from "../home.js";
 import { loadProject, PROJECTS_DIR } from "../projects.js";
 import { setupStatus, type ProfileSummary } from "../setup.js";
+import { usableInfo } from "../testManagement/checkStore.js";
 import { testManagementInfo } from "../testManagement/index.js";
 
 /**
@@ -18,7 +19,15 @@ function profiles(): { profiles: ProfileSummary[]; broken: { file: string; probl
   for (const file of files) {
     try {
       const profile = loadProject(file.slice(0, -5));
-      found.push({ key: profile.key, name: profile.name, site: profile.site, testManagement: testManagementInfo(profile).kind });
+      const tool = testManagementInfo(profile);
+      found.push({
+        key: profile.key,
+        name: profile.name,
+        site: profile.site,
+        testManagement: tool.kind,
+        // What an experimental tool still holds back until tool:check passes it on this computer.
+        awaitingCheck: usableInfo(tool, profile.key).awaitingCheck ?? [],
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       broken.push({ file, problem: message.split("\n").slice(1).join(" ").replace(/\s+-\s+/g, " ").trim() || message });

@@ -1,0 +1,27 @@
+/* The tool:check button and what it found, read by read — on a story's stages and on the setup page. */
+.tool-check {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+  margin-top: var(--s2);
+}
+.tool-check .tool-check-action {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.tool-check-results {
+  display: grid;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.tool-check-results .badge {
+  margin-right: var(--s2);
+}
+.tool-check .notice {
+  margin-top: 0;
+}

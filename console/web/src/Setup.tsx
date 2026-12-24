@@ -10,6 +10,8 @@ import {
   type Onboarding,
 } from './onboarding.ts'
 import { XRAY_REGIONS, type XrayRegion } from './xrayRegions.ts'
+import type { ToolCheckResult } from './toolCheck.ts'
+import { ToolCheck } from './ToolCheckNote.tsx'
 
 /**
  * Setting QA Compass up, for somebody who has just installed it — and later for changing what they
@@ -278,6 +280,8 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
   const [clientSecret, setClientSecret] = useState('')
   const [replace, setReplace] = useState(false)
   const [added, setAdded] = useState<AddedProject | null>(null)
+  // The last check of each project from this page; kept after it passes, so its lines stay readable.
+  const [checks, setChecks] = useState<Record<string, ToolCheckResult>>({})
   const { outcome, run, working } = useOutcome(onChanged)
   const defaults = useOutcome(onChanged)
 
@@ -303,6 +307,18 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
               <strong>{project.key}</strong> {project.name}{' '}
               <span className="meta">· test cases in {TOOL_NAME[project.testManagement]}</span>
               {!project.siteHasCredentials && <span className="badge missing">no sign-in for {project.site}</span>}
+              {project.awaitingCheck && project.awaitingCheck.length > 0 && <span className="badge missing">waits for tool:check</span>}
+              {project.siteHasCredentials && ((project.awaitingCheck?.length ?? 0) > 0 || checks[project.key]) && (
+                <ToolCheck
+                  projectKey={project.key}
+                  label={`Check ${project.key} now`}
+                  result={checks[project.key] ?? null}
+                  onResult={(result) => {
+                    setChecks((before) => ({ ...before, [project.key]: result }))
+                    void onChanged()
+                  }}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -456,8 +472,9 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
       <OutcomeLine outcome={outcome} />
       {added?.testManagement === 'xray' && (
         <p className="notice">
-          Next, in a terminal: <code>qa-compass tool:check {added.key}</code>. Until it has read real test cases and
-          runs from your site, the stories of {added.key} show no test cases or runs from Xray.
+          Next: <strong>Check {added.key} now</strong>, in the list above. It reads the test cases and runs of a recent story
+          with your key and changes nothing in Xray. Until it has read real ones, the stories of {added.key} show no test
+          cases or runs from Xray.
         </p>
       )}
       {added && added.notes.length > 0 && (

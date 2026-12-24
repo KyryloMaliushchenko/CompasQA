@@ -120,6 +120,8 @@ async function main() {
         story: check.story,
         capabilities: check.capabilities,
         offered: usable.can,
+        // The tool as this computer may now use it — what a page shows in place of the one it had.
+        testManagement: usable,
         ...(adapter.info.maturity === "verified" && check.capabilities.some((entry) => entry.outcome === "failed")
           ? {
               note:

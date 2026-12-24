@@ -17,6 +17,8 @@ export interface ProfileSummary {
   site: string;
   /** The tool the profile keeps test cases in: "qmetry", "xray", or "none" when it keeps them nowhere. */
   testManagement: "qmetry" | "xray" | "none";
+  /** The reads an experimental tool holds back until `tool:check` passes them here; empty when none. */
+  awaitingCheck?: string[];
 }
 
 export interface SetupFacts {

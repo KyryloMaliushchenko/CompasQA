@@ -36,6 +36,7 @@ shows you what it did:
 | **Create the cycle** | Test cases | Creates a QMetry test cycle in a test plan and links it to the story. Read the warning on the form — see below. |
 | **Report the run** | Test runs | Comments the cycle's result on the story and on its QA execution sub-task, with the HTML report attached. |
 | **Create QA sub-tasks** | QA sub-tasks | Creates the ones the project's convention expects and that are missing. A second click repairs rather than twins. |
+| **Check the tool** | Test cases, Test runs, setup page | Shown only for a tool QA Compass supports as experimental. Reads one story's test cases and runs with your key and keeps the outcome in `~/.qa-compass/checks/`. Nothing is written to the tool; a read that passed is switched on at once. |
 | **Automation** | Test cases, rail | Anyone proposes a case for automation; the suite's owner approves it, starts the UI suite, stops it, or schedules it nightly — never on production. |
 
 Worth reading twice: **ticking test cases does not decide what the cycle holds.** Linking a cycle

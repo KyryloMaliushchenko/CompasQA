@@ -15,6 +15,7 @@ import { useCopy } from './copy.ts'
 import { CreateCycle } from './CreateCycle.tsx'
 import { Stage } from './Stage.tsx'
 import { ToolCheckNote } from './ToolCheckNote.tsx'
+import type { ToolCheckResult } from './toolCheck.ts'
 import { groupBy, type StoryTestCases, type TestCase } from './testCases.ts'
 import type { TestRuns } from './testRuns.ts'
 import type { AgentData } from './useAgentData.ts'
@@ -35,6 +36,8 @@ export function TestCasesStage({
   automation,
   onAutomationChanged,
   suiteResults,
+  toolCheck,
+  onToolChecked,
 }: {
   issueKey: string
   /** The cycle form names the plan after the story, which is the agent's rule, not this page's. */
@@ -55,11 +58,22 @@ export function TestCasesStage({
   onAutomationChanged: () => void
   /** Each case's result in the UI suite's newest run that tried it; null until read, or with no suite. */
   suiteResults: Record<string, CaseResult> | null
+  /** The last tool:check run from this card, which both stages show their line of. */
+  toolCheck: ToolCheckResult | null
+  onToolChecked: (result: ToolCheckResult) => void
 }) {
   if (awaitsCheck(testManagement, 'readCases')) {
     return (
       <Stage id="stage-cases" title="Test cases">
-        <ToolCheckNote tool={testManagement} projectKey={projectKey} what="the test cases linked to a story" />
+        <ToolCheckNote
+          tool={testManagement}
+          projectKey={projectKey}
+          storyKey={issueKey}
+          capability="readCases"
+          what="the test cases linked to a story"
+          result={toolCheck}
+          onChecked={onToolChecked}
+        />
       </Stage>
     )
   }
