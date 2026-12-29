@@ -19,9 +19,11 @@ export interface Onboarding {
     key: string
     name: string
     site: string
-    testManagement: 'qmetry' | 'xray' | 'none'
+    testManagement: 'qmetry' | 'xray' | 'csv' | 'none'
     /** What an experimental tool holds back until tool:check passes it on this computer. */
     awaitingCheck?: string[]
+    /** For "csv": when its exports were imported on this computer; null when they have not been. */
+    imported?: { at: string; files: string[]; runs: boolean } | null
     siteHasCredentials: boolean
   }[]
   brokenProfiles: { file: string; problem: string }[]

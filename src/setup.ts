@@ -1,4 +1,5 @@
 import { findSitePrefix, normalizeSiteUrl } from "./config.js";
+import type { ImportedFrom, TestManagementKind } from "./testManagement/types.js";
 
 /**
  * What a new user still has to set up, and what a failed connection check means in words they can
@@ -15,10 +16,12 @@ export interface ProfileSummary {
   key: string;
   name: string;
   site: string;
-  /** The tool the profile keeps test cases in: "qmetry", "xray", or "none" when it keeps them nowhere. */
-  testManagement: "qmetry" | "xray" | "none";
+  /** The tool the profile keeps test cases in: "qmetry", "xray", "csv" (read from exports), or "none". */
+  testManagement: TestManagementKind;
   /** The reads an experimental tool holds back until `tool:check` passes them here; empty when none. */
   awaitingCheck?: string[];
+  /** For "csv": when its exports were imported on this computer, or null when they have not been. */
+  imported?: ImportedFrom | null;
 }
 
 export interface SetupFacts {

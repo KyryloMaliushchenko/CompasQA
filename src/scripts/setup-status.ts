@@ -20,13 +20,15 @@ function profiles(): { profiles: ProfileSummary[]; broken: { file: string; probl
     try {
       const profile = loadProject(file.slice(0, -5));
       const tool = testManagementInfo(profile);
+      const here = usableInfo(tool, profile.key);
       found.push({
         key: profile.key,
         name: profile.name,
         site: profile.site,
         testManagement: tool.kind,
         // What an experimental tool still holds back until tool:check passes it on this computer.
-        awaitingCheck: usableInfo(tool, profile.key).awaitingCheck ?? [],
+        awaitingCheck: here.awaitingCheck ?? [],
+        ...(tool.kind === "csv" ? { imported: here.imported ?? null } : {}),
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

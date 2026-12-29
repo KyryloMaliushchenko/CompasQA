@@ -22,6 +22,7 @@ export const SCRIPT_COMMANDS = {
   "automation:try": "automation-try.ts",
   console: "console.ts",
   "cases:export": "cases-export.ts",
+  "cases:import": "cases-import.ts",
   "cases:story": "cases-story.ts",
   "confluence:fetch": "fetch-confluence-page.ts",
   "confluence:page": "get-confluence-page.ts",

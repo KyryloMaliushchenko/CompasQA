@@ -8,7 +8,7 @@
  */
 import type { CaseCycle } from "../storyRuns.js";
 import { resultVocabulary } from "./results.js";
-import type { StoryRunBug } from "./types.js";
+import type { DefectLink } from "./bugs.js";
 
 /**
  * Xray Cloud's own hosts, by region. A profile names a region, never a host, so a profile written
@@ -116,13 +116,6 @@ export function caseCyclesFromRuns(cases: XrayCase[], runs: XrayTestRun[]): { te
   return [...byIssueId.values()];
 }
 
-/** A defect linked to a run of one of the story's tests, as Xray names it: an issue id or a key. */
-export interface DefectLink {
-  defect: string;
-  cycle: string;
-  testCaseKey: string;
-}
-
 /**
  * Every defect linked to the story's runs — on the run, or on one of its steps, where a tester who
  * executes step by step files them. A reference that is neither an issue id nor a key is refused:
@@ -144,48 +137,6 @@ export function defectLinks(cases: XrayCase[], runs: XrayTestRun[]): DefectLink[
     }
   }
   return links;
-}
-
-/** What Jira says about an issue: enough to name a bug and to tell whether it is done. */
-export interface JiraIssueBrief {
-  key: string;
-  summary: string;
-  status: string | null;
-  statusCategory: string | null;
-}
-
-export const UNREADABLE_BUG = "(could not be read in Jira)";
-
-/**
- * The bugs, one per issue, with every execution each was linked on. The same bug named by its id in
- * one run and by its key in another is one bug. A bug Jira would not show keeps the reference it
- * was linked by, and no status category — so it never lands in the retest queue on a guess.
- */
-export function bugsFromLinks(
-  links: DefectLink[],
-  issues: Map<string, JiraIssueBrief | null>,
-): (StoryRunBug & { links: { cycle: string; testCaseKey: string }[] })[] {
-  const bugs = new Map<string, StoryRunBug & { links: { cycle: string; testCaseKey: string }[] }>();
-  for (const link of links) {
-    const issue = issues.get(link.defect) ?? null;
-    const key = issue?.key.toUpperCase() || link.defect;
-    const bug = bugs.get(key) ?? {
-      key,
-      summary: issue ? issue.summary : UNREADABLE_BUG,
-      status: issue?.status ?? null,
-      statusCategory: issue?.statusCategory ?? null,
-      cycles: [],
-      testCaseKeys: [],
-      links: [],
-    };
-    if (!bug.cycles.includes(link.cycle)) bug.cycles.push(link.cycle);
-    if (!bug.testCaseKeys.includes(link.testCaseKey)) bug.testCaseKeys.push(link.testCaseKey);
-    if (!bug.links.some((known) => known.cycle === link.cycle && known.testCaseKey === link.testCaseKey)) {
-      bug.links.push({ cycle: link.cycle, testCaseKey: link.testCaseKey });
-    }
-    bugs.set(key, bug);
-  }
-  return [...bugs.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
 /** `items` in slices of `size`: Xray answers at most a hundred of anything per request. */

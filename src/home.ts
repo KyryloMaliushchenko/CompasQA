@@ -29,6 +29,8 @@ export interface CompassPaths {
   bugDrafts: string;
   /** The last `tool:check` of each project, `<KEY>.json`: what its test management tool really does here. */
   checks: string;
+  /** The last `cases:import` of each project, `<KEY>.json`: its test cases and runs as its CSV exports said. */
+  imports: string;
   /** The console's access key: a browser without it is answered nothing (src/consoleKey.ts). */
   consoleKey: string;
   /** The page `qa-compass console` opens, which hands the key to the browser off the command line. */
@@ -61,6 +63,7 @@ export function compassPaths(home: string = compassHome()): CompassPaths {
     analyses: path.join(home, "analyses"),
     bugDrafts: path.join(home, "bug-drafts"),
     checks: path.join(home, "checks"),
+    imports: path.join(home, "imports"),
     consoleKey: path.join(home, "console.key"),
     consoleOpen: path.join(home, "console-open.html"),
   };

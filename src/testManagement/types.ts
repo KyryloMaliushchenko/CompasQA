@@ -10,7 +10,7 @@ import type { ResultOutcome } from "./results.js";
  * The adapters live beside this file, one per tool; `index.ts` picks the project's one.
  */
 
-export type TestManagementKind = "qmetry" | "xray" | "none";
+export type TestManagementKind = "qmetry" | "xray" | "csv" | "none";
 
 /** What QA Compass can do with a tool. A capability that is false is not offered at all. */
 export interface TestManagementCapabilities {
@@ -44,6 +44,20 @@ export interface TestManagementInfo {
   can: TestManagementCapabilities;
   /** What an experimental tool declares and holds back until `tool:check` passes it here. */
   awaitingCheck?: CapabilityName[];
+  /**
+   * A tool read from CSV exports: when they were read on this computer, from which files, and
+   * whether runs were among them — the moment every answer describes. Null when nothing has been
+   * imported here yet.
+   */
+  imported?: ImportedFrom | null;
+}
+
+export interface ImportedFrom {
+  /** When the files were read, as an ISO time. */
+  at: string;
+  /** Their names, the cases export first. */
+  files: string[];
+  runs: boolean;
 }
 
 /** One test case linked to a story, in any tool. */

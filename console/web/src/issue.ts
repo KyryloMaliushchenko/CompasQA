@@ -40,13 +40,18 @@ export interface Issue {
 
 /** The agent's src/testManagement/types.ts TestManagementInfo. Ask `can`, never which tool it is. */
 export interface TestManagement {
-  kind: 'qmetry' | 'xray' | 'none'
+  kind: 'qmetry' | 'xray' | 'csv' | 'none'
   /** For sentences: "Asking QMetry…". */
   label: string
   /** "experimental": built from the tool's documentation; it reads only what `tool:check` has passed here. */
   maturity: 'verified' | 'experimental'
   /** What an experimental tool holds back until `qa-compass tool:check` passes it on this computer. */
   awaitingCheck?: (keyof TestManagement['can'])[]
+  /**
+   * A tool read from CSV exports (qa-compass cases:import): when they were read on this computer —
+   * the moment its answers describe — or null when nothing has been imported here yet.
+   */
+  imported?: { at: string; files: string[]; runs: boolean } | null
   can: {
     readCases: boolean
     createCases: boolean

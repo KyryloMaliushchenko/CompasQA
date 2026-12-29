@@ -266,6 +266,7 @@ function JiraStep({ status, onChanged }: { status: Onboarding; onChanged: () => 
 const TOOL_NAME: Record<Onboarding['projects'][number]['testManagement'], string> = {
   qmetry: 'QMetry',
   xray: 'Xray (experimental)',
+  csv: 'CSV exports',
   none: 'no test management',
 }
 

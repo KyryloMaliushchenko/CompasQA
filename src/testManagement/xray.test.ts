@@ -5,15 +5,14 @@ import { fileURLToPath } from "node:url";
 import { validateProjectProfile, type ProjectProfile } from "../projects.js";
 import { retestQueue, summariseStoryRuns } from "../storyRuns.js";
 import { tokenFromAnswer, graphqlErrorMessage } from "../skills/xray.js";
+import { UNREADABLE_BUG, bugsFromLinks } from "./bugs.js";
 import { gatedAdapter } from "./check.js";
 import { declaredTestManagement, testManagementFor, testManagementInfo } from "./index.js";
 import { runToolCheck } from "./runCheck.js";
 import { NotCheckedError } from "./types.js";
 import { xrayAdapter } from "./xray.js";
 import {
-  UNREADABLE_BUG,
   XRAY_RESULTS,
-  bugsFromLinks,
   caseCyclesFromRuns,
   chunks,
   collectPages,

@@ -14,7 +14,9 @@ async function main() {
   }
   const tool = testManagementFor(useProject(storyKey));
   const runs = await tool.storyRuns(storyKey);
-  console.log(JSON.stringify({ key: storyKey, tool: tool.info.kind, ...runs }, null, 2));
+  // A tool read from CSV exports answers as of its last import, and says so beside the answer.
+  const imported = tool.info.imported ? { imported: tool.info.imported } : {};
+  console.log(JSON.stringify({ key: storyKey, tool: tool.info.kind, ...imported, ...runs }, null, 2));
 }
 
 main().catch((error) => {

@@ -38,9 +38,9 @@ Every command: [COMMANDS.md](COMMANDS.md) as tables, [SKILLS.md](SKILLS.md) in d
 - **Jira Cloud** and an API token for your own account (id.atlassian.com › Security › API
   tokens). Jira Server and Data Center are not supported.
 - **Your test cases** in QMetry, in Xray Cloud (experimental: it reads coverage and runs once
-  `qa-compass tool:check` has passed on your site) — or in no tool at all: the analysis still
-  works, and its test cases export as CSV for the importer of Xray, Zephyr Scale, TestRail or a
-  spreadsheet.
+  `qa-compass tool:check` has passed on your site), in any other tool that exports CSV (TestRail,
+  Zephyr Scale, a spreadsheet — read from the exports with `qa-compass cases:import`) — or in no
+  tool at all: the analysis still works, and its test cases export as CSV for your tool's importer.
 
 ## Install
 
@@ -106,6 +106,19 @@ saved. In a terminal, put them in `.env` as `XRAY_CLIENT_ID` and `XRAY_CLIENT_SE
 Then press **Check PROJ now** on the setup page, or run `qa-compass tool:check PROJ`: QA Compass
 reads nothing from Xray until that check has read real cases and runs there.
 
+For any other tool, export its test cases as CSV — with the Jira stories each one covers in a
+column of its own — and, if you want runs too, its results. Then:
+
+```bash
+qa-compass project:init PROJ --no-qmetry   # the profile, if there is none yet ("No test management" on the setup page)
+qa-compass cases:import PROJ cases.csv --runs results.csv --tool TestRail --dry-run   # shows which column it reads for what
+qa-compass cases:import PROJ cases.csv --runs results.csv --tool TestRail             # keeps it on this computer
+```
+
+It prints the column it took for each field and how it chose it; when a guess is wrong, name the
+column with `--column stories="Linked issues"`. Stories then show the cases and runs as of that
+import, and say so: import again when the exports change.
+
 Read the file it writes. It holds ids, never tokens, so you can hand it to teammates on the same
 project: they put it in their own `projects/` folder instead of running `project:init` again.
 
@@ -148,6 +161,10 @@ with npm has no `automation/` folder, and its `ui` commands say so.
 - **No QMetry? The analysis still works.** A project that keeps its test cases elsewhere, or
   nowhere, gets the same review and the same test case table; `qa-compass cases:export PROJ-123`
   (or **Export as CSV** in the console) turns the cases into CSV, one row per step.
+- **Any tool that exports CSV.** `qa-compass cases:import` reads a tool's exported cases and
+  results, so a story shows its coverage, its runs and their bugs whatever keeps them. It names the
+  column it took for each field, refuses an export where no case names a story of the project, and
+  every answer says when the files were imported — an export is a moment, not the tool.
 - **A tool nobody here could try is checked on yours.** Support for a test management tool that
   QA Compass's maintainers could not try is marked *experimental*: it only reads, and only once
   a check has read real cases and runs from your site with your own key — the **Check** button on a

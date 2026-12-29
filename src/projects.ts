@@ -5,6 +5,8 @@ import { normalizeSiteUrl, useAtlassianSite } from "./config.js";
 import { testManagementInfo } from "./testManagement/info.js";
 import { usableInfo } from "./testManagement/checkStore.js";
 import { XRAY_REGIONS, type XrayRegion } from "./testManagement/xrayMapping.js";
+import { COLUMN_FIELDS, RESULT_OUTCOMES, type ColumnField } from "./testManagement/csvImport.js";
+import type { ResultOutcome } from "./testManagement/results.js";
 import { QA_SUBTASK_ROLES, qaSubtaskPrefixConflict, type QaSubtaskConfig, type QaSubtaskRole } from "./qaSubtasks.js";
 
 /**
@@ -81,6 +83,20 @@ export interface XrayProjectConfig {
   coverageLink: string;
 }
 
+/**
+ * A project whose tool QA Compass cannot ask, read from that tool's CSV exports instead
+ * (testManagement/csvImport.ts). The profile keeps how the exports are read, so a re-import and a
+ * teammate with the same profile read them the same way; the data itself stays on each computer.
+ */
+export interface CsvProjectConfig {
+  /** The tool the exports come from, for sentences ("the test cases in TestRail"); null when unnamed. */
+  tool: string | null;
+  /** The column each field is read from; null leaves an optional field out. A field not listed is guessed. */
+  columns: Partial<Record<ColumnField, string | null>>;
+  /** The team's own result words and what they count as — {"Retest": "fail"}. Others use common words. */
+  results?: Record<string, ResultOutcome>;
+}
+
 export interface ProjectProfile {
   version: 1;
   /** The Jira project key — also the file name. */
@@ -96,6 +112,11 @@ export interface ProjectProfile {
    * names one tool: one with both a qmetry and an xray block is refused.
    */
   xray?: XrayProjectConfig | null;
+  /**
+   * Present when the project's test cases are read from CSV exports (cases:import); absent or null
+   * otherwise. Like the other tool blocks, it excludes them.
+   */
+  csv?: CsvProjectConfig | null;
   /** Spaces /confluence-search narrows to by default. */
   confluenceSpaces: string[];
   /**
@@ -162,7 +183,7 @@ export function validateProjectProfile(value: unknown, expectedKey?: string): st
   if (!isRecord(value)) return ["the profile is not a JSON object"];
   const problems = unknownKeys(
     value,
-    ["version", "key", "name", "site", "jira", "qmetry", "xray", "confluenceSpaces", "qaSubtasks", "automation"],
+    ["version", "key", "name", "site", "jira", "qmetry", "xray", "csv", "confluenceSpaces", "qaSubtasks", "automation"],
     "profile",
   );
 
@@ -277,6 +298,46 @@ export function validateProjectProfile(value: unknown, expectedKey?: string): st
     }
     if (value["qmetry"] !== null && value["qmetry"] !== undefined) {
       problems.push("a project keeps its test cases in one tool: set qmetry to null, or remove the xray block");
+    }
+  }
+
+  const csv = value["csv"];
+  if (csv !== undefined && csv !== null) {
+    if (!isRecord(csv)) {
+      problems.push("csv must be an object, or null when the project's test cases are not read from CSV exports");
+    } else {
+      problems.push(...unknownKeys(csv, ["tool", "columns", "results"], "csv"));
+      const tool = csv["tool"];
+      if (tool !== null && (typeof tool !== "string" || !tool.trim() || tool.length > 60)) {
+        problems.push(`csv.tool must be the tool's name, such as "TestRail", or null`);
+      }
+      const columns = csv["columns"];
+      if (!isRecord(columns)) {
+        problems.push("csv.columns must be an object naming the column of each field ({} to guess them all)");
+      } else {
+        for (const [field, header] of Object.entries(columns)) {
+          if (!(COLUMN_FIELDS as readonly string[]).includes(field)) {
+            problems.push(`csv.columns.${field} is not a field QA Compass reads (${COLUMN_FIELDS.join(", ")})`);
+          } else if (header !== null && (typeof header !== "string" || !header.trim() || header.length > 200)) {
+            problems.push(`csv.columns.${field} must be a column name, or null to leave it out`);
+          }
+        }
+      }
+      const results = csv["results"];
+      if (results !== undefined) {
+        if (!isRecord(results)) problems.push(`csv.results must map result words to outcomes, such as {"Retest": "fail"}`);
+        else {
+          for (const [word, outcome] of Object.entries(results)) {
+            if (!word.trim() || word.length > 100 || !(RESULT_OUTCOMES as readonly unknown[]).includes(outcome)) {
+              problems.push(`csv.results.${word} must be one of ${RESULT_OUTCOMES.join(", ")} (got ${JSON.stringify(outcome)})`);
+            }
+          }
+        }
+      }
+    }
+    const other = [value["qmetry"] ? "qmetry" : null, value["xray"] ? "xray" : null].filter(Boolean);
+    if (other.length) {
+      problems.push(`a project keeps its test cases in one tool: remove the csv block, or set ${other.join(" and ")} to null`);
     }
   }
 
@@ -476,6 +537,11 @@ export function requireQMetry(profile: ProjectProfile): QMetryProjectConfig {
 export function requireXray(profile: ProjectProfile): XrayProjectConfig {
   if (!profile.xray) throw new Error(`Project ${profile.key} keeps no test cases in Xray (its profile has no xray block).`);
   return profile.xray;
+}
+
+export function requireCsv(profile: ProjectProfile): CsvProjectConfig {
+  if (!profile.csv) throw new Error(`Project ${profile.key} does not read its test cases from CSV exports (its profile has no csv block).`);
+  return profile.csv;
 }
 
 /** Link to a test case in the QMetry app, or null when the profile has no app path. */

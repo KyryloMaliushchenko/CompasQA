@@ -25,6 +25,10 @@ Only the latest release is supported.
   `XRAY_CLIENT_SECRET`) goes only to Xray's own hosts: the profile names a region, and the host
   comes from a fixed list in the code, so a profile someone hands you cannot point it elsewhere.
   The token Xray gives in exchange stays in memory and is never written or printed.
+- **CSV exports you import** (`qa-compass cases:import`) are read on your computer and kept in
+  `~/.qa-compass/imports`; nothing in them is sent anywhere, apart from the Jira keys of the bugs
+  they name, which are looked up on your Jira site. Nothing in a cell is ever evaluated, and a link
+  in one is kept only if it is an http(s) address.
 - **The application under test** and your clone's git remote, for the UI suite only.
 - **Nothing else.** No telemetry, no account or server of ours. Feedback from the console opens a
   GitHub issue in your browser, which you read and post yourself.

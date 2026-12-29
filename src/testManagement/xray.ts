@@ -1,19 +1,11 @@
 import { normalizeSiteUrl } from "../config.js";
-import { mapLimited } from "../mapLimited.js";
 import { requireXray, type ProjectProfile } from "../projects.js";
 import { getJiraIssueBrief, searchAllJiraIssues } from "../skills/jira.js";
 import { getXrayTestFolders, getXrayTestRuns } from "../skills/xray.js";
 import { retestQueue, summariseStoryRuns } from "../storyRuns.js";
+import { readLinkedBugs } from "./bugs.js";
 import { XRAY_INFO } from "./info.js";
-import {
-  XRAY_RESULTS,
-  bugsFromLinks,
-  caseCyclesFromRuns,
-  coverageJql,
-  defectLinks,
-  folderPath,
-  type JiraIssueBrief,
-} from "./xrayMapping.js";
+import { XRAY_RESULTS, caseCyclesFromRuns, coverageJql, defectLinks, folderPath } from "./xrayMapping.js";
 import type { StoryCase, StoryRunsReport, TestManagementAdapter } from "./types.js";
 
 /**
@@ -24,9 +16,6 @@ import type { StoryCase, StoryRunsReport, TestManagementAdapter } from "./types.
  * summaries, statuses, priorities — and Xray what only Xray knows: the folder a test is filed in,
  * and the runs. A Test Execution is what Xray groups runs in, so it stands where QMetry's cycle does.
  */
-// Bugs are read from Jira one by one; a few at a time keeps a story with many to seconds.
-const CONCURRENCY = 6;
-
 export function xrayAdapter(profile: ProjectProfile): TestManagementAdapter {
   const xray = requireXray(profile);
   const site = normalizeSiteUrl(profile.site);
@@ -65,11 +54,7 @@ export function xrayAdapter(profile: ProjectProfile): TestManagementAdapter {
 
     // Whether a bug is finished is Jira's call, by status category. A bug that cannot be read keeps
     // no category, and so stays out of the retest queue rather than in it.
-    const links = defectLinks(tests, runs);
-    const references = [...new Set(links.map((link) => link.defect))];
-    const read = await mapLimited(references, CONCURRENCY, (reference) => getJiraIssueBrief(reference).catch(() => null));
-    const issues = new Map<string, JiraIssueBrief | null>(references.map((reference, index) => [reference, read[index] ?? null]));
-    const bugs = bugsFromLinks(links, issues);
+    const bugs = await readLinkedBugs(defectLinks(tests, runs), getJiraIssueBrief);
 
     return {
       testCases: tests.length,

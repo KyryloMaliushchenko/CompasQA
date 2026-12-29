@@ -134,6 +134,10 @@ step finished.
   `projects/<KEY>.json`. A project without a profile is refused with the command that creates
   one (`qa-compass project:init <KEY>`) rather than being served another project's ids.
 - **Your reports stay yours.** They are saved in `~/.qa-compass/analyses`, outside the tool and outside git.
+- **A tool QA Compass cannot ask is read from its exports.** `qa-compass cases:import PROJ cases.csv
+  --runs results.csv` reads a CSV export of the cases (with the stories each covers) and of the
+  results; the commands above then see that project's coverage and runs as of the import, and say so.
+  Import again when the exports change.
 - **Distinctive phrases search better.** Both `/confluence-search` and the duplicate check in
   `/bug-report` rank poorly on generic two-word queries.
 - **A QMetry 2xx means nothing on its own** — it accepts unknown fields and links that matched

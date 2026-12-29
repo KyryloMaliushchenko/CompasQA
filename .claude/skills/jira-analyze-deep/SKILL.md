@@ -25,6 +25,12 @@ profile configures. Plan the review from it, never from another project's habits
   produced, and `qa-compass cases:export <KEY>` turns them into CSV for the team's own import.
   When `testManagement.awaitingCheck` lists `readCases`, the tool is supported as experimental and
   waits for `qa-compass tool:check <PROJECT>` on this computer: say that, not "cannot read".
+- `testManagement.kind` is `csv` → the team's cases are read from CSV exports of their tool
+  (`qa-compass cases:import`), not from the tool itself. `testManagement.imported` is `null` when
+  nothing has been imported on this computer: skip the coverage check and say to run
+  `qa-compass cases:import <PROJECT> <cases.csv>`. Otherwise the coverage is the export's, as of
+  `imported.at`: say so beside it ("as of the export imported on 28 Dec"), because a case added in
+  the tool since then is not in it.
 - `jiraFieldsNotConfigured` lists `acceptanceCriteria` → the project has no AC field, so an
   empty `acceptanceCriteria` means "look for the criteria in the description", not "the AC
   field is empty". Say which it is in the Testability check.
@@ -156,7 +162,7 @@ linked tickets:
   bypass attempts, accessibility, localization) only where genuinely plausible for this
   ticket — don't pad with irrelevant boilerplate.
 
-**Check what is already covered** (when `project.testManagement.can.readCases` is `true`). For QMetry (`kind` `qmetry`) run `qa-compass qmetry:by-tickets <KEY>`; for any other tool run `qa-compass cases:story <KEY>`, which answers in the same terms whatever the tool. A ticket
+**Check what is already covered** (when `project.testManagement.can.readCases` is `true`). For QMetry (`kind` `qmetry`) run `qa-compass qmetry:by-tickets <KEY>`; for any other tool run `qa-compass cases:story <KEY>`, which answers in the same terms whatever the tool (for `csv` it also carries `imported.at`, the time the list describes). A ticket
 that is already in QA often has test cases — designed by a colleague, or by an earlier run.
 List them in the Testability check (key and title), propose only what they do not cover,
 and never re-propose an existing case under a new title. If the lookup fails, say so and

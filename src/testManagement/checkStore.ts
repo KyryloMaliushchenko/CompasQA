@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { compassPaths } from "../home.js";
 import { infoAfterCheck, parseToolCheck, type ToolCheck } from "./check.js";
+import { readCsvImport } from "./importStore.js";
+import { infoAfterImport } from "./info.js";
 import type { TestManagementInfo } from "./types.js";
 
 /** Where a project's last `tool:check` is kept. The file holds results, never a credential. */
@@ -29,7 +31,11 @@ export function saveToolCheck(check: ToolCheck): string {
   return file;
 }
 
-/** The tool as this computer may use it: a verified one as declared, an experimental one as checked. */
+/**
+ * The tool as this computer may use it: a verified one as declared, an experimental one as checked,
+ * one read from CSV exports as imported here.
+ */
 export function usableInfo(info: TestManagementInfo, projectKey: string): TestManagementInfo {
+  if (info.kind === "csv") return infoAfterImport(info, readCsvImport(projectKey));
   return info.maturity === "experimental" ? infoAfterCheck(info, readToolCheck(projectKey)) : info;
 }

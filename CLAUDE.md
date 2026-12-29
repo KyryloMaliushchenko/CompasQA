@@ -42,6 +42,7 @@ qa-compass qmetry:cases <folderId | folder-url | "Folder / Path"> [--project KEY
 qa-compass qmetry:folder "<folder-url>" ["<sub-folder name>"]   # resolve a pasted QMetry folder URL to its path; with a name, create that sub-folder inside it
 qa-compass qmetry:by-tickets <KEY> [KEY ...] [--siblings [--regression-only]]   # QMetry test cases linked to those tickets with status, grouped by folder; --siblings adds unlinked neighbours
 qa-compass cases:export <STORY-KEY> [--only 1,3] [--out <file>|-]   # the test cases a saved analysis suggests as CSV, one row per step (src/caseExport.ts), for importing into Xray, Zephyr Scale, TestRail or a spreadsheet; beside the analysis as <KEY>.testcases.csv unless --out. Local only
+qa-compass cases:import <PROJECT_KEY> <cases.csv> [--runs <results.csv>]... [--column <field>=<column>]... [--result "<word>=<outcome>"]... [--tool "<name>"] [--dry-run] [--json]   # changes only this computer: reads a tool's CSV exports — the cases with the stories each covers, and optionally results — into <home>/imports/<KEY>.json, and how they were read into the profile's `csv` block; prints the column it took for each field and how it chose it. cases:story and runs:story then answer from it, with `imported` (when, which files). Refused for a QMetry or Xray project, for cases that name no story of the project, and for results that name none of the cases. See *CSV import*
 qa-compass cases:story <STORY-KEY>          # read-only JSON: the test cases linked to one story in the project's test management tool (`src/testManagement/`; `tool` names it), each with its key, summary, status, priority, folder path and link — for programs such as the QA Compass
 qa-compass tool:check <PROJECT_KEY> [--story <KEY>] [--shapes <file>]   # read-only toward the tool: reads one story's test cases and runs through the project's adapter and checks that what came back adds up (src/testManagement/check.ts, runCheck.ts) — without --story, the five most recently updated stories until one has cases. The result is kept in `<home>/checks/<KEY>.json`; an experimental tool reads only what it passed there, and the JSON's `testManagement` is the tool as this computer may now use it. The console runs it from a **Check** button (a story's stages, the setup page), never with --shapes. --shapes also writes the shape of every answer, field names and types without a value, for the person to read and attach to an issue if they choose. A failed check is an answer: JSON, exit 0
 qa-compass runs:story <STORY-KEY>           # read-only JSON, through the project's tool (QMetry, or Xray once tool:check has passed it — there a Test Execution is the cycle): every test cycle holding the story's cases (found from the cases, one request each — cycles cannot be found by ticket), the results of the story's cases there, cases in no cycle, `casesExecuted` (the story's cases with a result in at least one cycle, each counted once — summing the cycles counts a case twice), the bugs linked to their executions with Jira's `statusCategory`, `retest` (`retestQueue`): each execution whose bug Jira calls done while the case still fails or is blocked in that cycle, with the case's results in its other cycles listed beside it rather than used to drop it — QMetry gives no dates here, so a Pass elsewhere may predate the bug — and `outcomes`: what each result name in the report means (pass, fail, blocked, not-run, other), which is what the console counts and colours by
@@ -114,7 +115,7 @@ This split exists because the project intentionally avoids paying for a separate
 ### Test management (`src/testManagement/`)
 
 A project keeps its test cases in a tool — QMetry, Xray Cloud (experimental, see *Xray Cloud* below),
-Zephyr Scale and TestRail later — or in none. `testManagementFor(profile)` returns that project's **adapter**, and everything that
+any other tool through its CSV exports (see *CSV import* below) — or in none. `testManagementFor(profile)` returns that project's **adapter**, and everything that
 is not about one tool asks it: `cases:story`, `runs:story`, `qa:my-stories`, `qa:attention`.
 
 - **A caller asks what the tool can do, never which tool it is.** `info.can` lists
@@ -142,7 +143,7 @@ is not about one tool asks it: `cases:story`, `runs:story`, `qa:my-stories`, `qa
   which know no tool's names), and `runs:story` carries them as `outcomes`. A name the vocabulary
   does not know is `other`: it counts as run, because somebody set it, is never a pass and never a
   failure, so a case still in progress neither makes a story look done nor queues a retest.
-- **"None" is a mode, not a failure.** A profile without a `qmetry` block keeps its cases in no
+- **"None" is a mode, not a failure.** A profile without a tool block (`qmetry`, `xray`, `csv`) keeps its cases in no
   tool: analyses and the cases they suggest stay on the machine. Its adapter refuses every read
   with `NotSupportedError` rather than answering with an empty list, because "no test cases
   linked" is a statement about coverage that nobody made.
@@ -346,13 +347,61 @@ the check is for. Server and Data Center are not supported: their REST API is a 
   is "other" — run, never a pass.
 - **Defects come from the run and from its steps**, where a tester executing step by step files
   them, as issue ids or keys. Anything else is refused rather than dropped. Each is read from Jira
-  by id or key, whatever its project; one Jira will not show keeps the reference, the summary
+  by id or key, whatever its project (`readLinkedBugs()` in `src/testManagement/bugs.ts`, shared with
+  the CSV adapter); one Jira will not show keeps the reference, the summary
   `(could not be read in Jira)` and no status category, so it stays out of the retest queue.
 - **What the check is there to confirm**: the hosts and the GraphQL path, the Bearer header, the
   field names (`folder.path`, `testExecution.jira(fields: …)`, `defects`, `steps.defects`),
   whether `defects` holds ids or keys, that 100 runs with their steps stay within Xray's limits
   per query, and that coverage on the site is the `is tested by` link. A site that answers
   otherwise fails the check, and `--shapes` describes what it answered instead.
+
+### CSV import (`src/csv.ts`, `src/testManagement/csvImport.ts`, `src/testManagement/csv.ts`, `cases:import`)
+
+For a tool QA Compass cannot ask — TestRail, Zephyr Scale, qTest, a spreadsheet, anything that
+exports CSV. `cases:import <KEY> <cases.csv> [--runs <results.csv>]…` reads the exports, keeps
+the data in `<home>/imports/<KEY>.json` and how they were read in the profile's `csv` block;
+`cases:story`, `runs:story` and everything above the adapter then answer from that file. It
+changes only this computer and asks nothing of any service; `runs:story` asks Jira only about
+bugs that are Jira keys.
+
+- **Verified, because nothing is unknown but the age.** The reading is QA Compass's own and
+  unit-tested, so the adapter is `maturity: "verified"` and needs no `tool:check`. What it cannot
+  know is whether the exports are current: `info.imported` (`{at, files, runs}`, set by
+  `usableInfo()` from the file on this computer, `null` when nothing is imported here) reaches
+  `project.testManagement`, `setup:status` and the JSON of `cases:story` and `runs:story`, and the
+  analysis skill states coverage as of it.
+- **The parser reads what tools and Excel write** (`src/csv.ts`): RFC 4180 quotes, a `;` or tab
+  separator detected from the header row, Excel's `sep=` line, a byte order mark, UTF-16 with its
+  mark. An ANSI file is refused by name rather than decoded into replacement characters, a quote
+  that never closes is refused with its line rather than swallowing the rest of the file, and
+  over 50 MB is refused. Nothing in a cell is evaluated.
+- **Columns are chosen in a fixed order, and printed with how**: `--column field=Header`, then the
+  profile's, then common names (`ALIASES` — guesses about exports nobody here has seen, not
+  promises about a tool). A named column the file lacks is refused, never replaced by a guess; a
+  guess never takes a column named for another field; a results export's own `ID` loses to
+  `Case ID`. The columns used are written back to the profile, so a re-import and a teammate read
+  the same; a field left out with `--column folder=` stays out. Every results file of one import
+  is read with the same columns, so files of two shapes are two imports' worth of `--column`.
+- **Cases**: a row with an id starts (or extends) a case, a row without one is a step and is
+  skipped; stories are every Jira key in the stories cell, a browse link included; a link column
+  is kept only for http(s) (`safeUrl`), because the console renders it as a link.
+- **Refused rather than shown as coverage**: a cases export where no case names a story of the
+  project (the error shows the column's first values), and a results export none of whose rows
+  names a case of the cases export (the error shows how the cases are named).
+- **Runs**: a result belongs to the run its run column names, or, without one, to its file (one
+  export per run, named after the file). An empty result is `Not run`. Without `--runs`, `results`
+  is `null` and `can.readRuns` is false: nothing is said about runs, rather than "never run".
+  Result words go through `csvResults()`: the profile's `csv.results` first (`--result
+  "Retest=fail"`), then common words without case (`Passed`, `Untested`, `Not executed`…), and
+  anything else is `other`, as everywhere.
+- **Bugs** are the Jira keys in the defects cell, read through `readLinkedBugs()`
+  (`src/testManagement/bugs.ts`, shared with Xray). A reference that is not a key — another
+  tracker's number — is shown as written, as `(not a Jira key, so not looked up)`, and never sent
+  to Jira, which would read a bare number as some issue's id.
+- `planCsvImport()` is pure and holds every decision; the unit tests drive it. The script reads
+  the files, writes the two outputs (the data first, each renamed into place) and prints the
+  report. `--dry-run` writes nothing; `--json` is for programs such as the console.
 
 ### Fix version and sprint (`src/releaseFields.ts`)
 
