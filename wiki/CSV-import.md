@@ -5,13 +5,15 @@ Modules: [`src/csv.ts`](../src/csv.ts) (the parser), [`src/testManagement/csvImp
 **For a tool QA Compass cannot ask.** TestRail, Zephyr Scale, qTest, a spreadsheet: anything that exports CSV. The exports are read on the user's computer, and every answer says when — an export is a moment, not the tool.
 
 ```bash
-qa-compass project:init SHOP --no-qmetry                                              # a profile first, if there is none
+qa-compass project:init SHOP --csv                                                    # a profile first, if there is none
 qa-compass cases:import SHOP cases.csv --runs results.csv --tool TestRail --dry-run   # what it would read, column by column
 qa-compass cases:import SHOP cases.csv --runs results.csv --tool TestRail             # keep it
 qa-compass cases:import SHOP cases.csv --column stories="Linked issues"               # a column the guess missed
 qa-compass cases:import SHOP cases.csv --runs run-14.csv --runs run-15.csv            # one file per run, named after the file
 qa-compass cases:import SHOP cases.csv --runs results.csv --result "Retest=fail"      # a team's own result word
 ```
+
+In the console: add the project as **Another tool** on the setup page, then **Import CSV** beside it. The preview shows the column taken for each field — *guessed*, *from the profile* or *you chose* — and the words of the results with what each counts as; change any of them and preview again. Nothing is kept until **Import**, and a refusal marks the column to change.
 
 How it reads:
 

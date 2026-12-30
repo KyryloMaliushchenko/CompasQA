@@ -57,7 +57,7 @@ export interface AddedProject {
   key: string
   name: string
   site: string
-  testManagement: 'qmetry' | 'xray' | 'none'
+  testManagement: 'qmetry' | 'xray' | 'csv' | 'none'
   /** What discovery guessed or could not find — to read before relying on the profile. */
   notes: string[]
   note: string | null
@@ -65,7 +65,7 @@ export interface AddedProject {
 
 export function addProject(input: {
   key: string
-  testManagement: 'qmetry' | 'xray' | 'none'
+  testManagement: 'qmetry' | 'xray' | 'csv' | 'none'
   region?: 'us' | 'au'
   apiKey?: string
   qmetryLink?: string

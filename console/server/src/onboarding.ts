@@ -8,6 +8,7 @@ import { setOutsideTheFile } from "../../../src/home.ts";
 import { jiraTokenFor, QMETRY_REGIONS, siteFromLink } from "../../../src/setup.ts";
 import { XRAY_REGIONS } from "../../../src/testManagement/xrayMapping.ts";
 import { claudeProblem } from "./claudeRun.ts";
+import { stageUpload, UploadInputError } from "./csvUpload.ts";
 import { folders } from "./compassFolder.ts";
 import { config } from "./config.ts";
 
@@ -33,6 +34,9 @@ export const SETUP_COMMANDS = {
   // Reads the project's tool and writes one local file, the check's result: what switches an
   // experimental tool's reads on for this computer. Nothing is written to the tool.
   "tool:check": "src/scripts/tool-check.ts",
+  // Reads CSV exports the page sent and writes two local files: the import and the profile's csv
+  // block. Asks nothing of any service.
+  "cases:import": "src/scripts/cases-import.ts",
 } as const;
 type SetupCommand = keyof typeof SETUP_COMMANDS;
 
@@ -42,7 +46,8 @@ export class SetupCommandError extends Error {}
 // Discovering a project reads its fields and QMetry's: slower than a lookup, far from a run.
 const TIMEOUT_MS = 90_000;
 // A check reads a story's runs too, which in QMetry costs a request per test case.
-const TIMEOUTS: Partial<Record<SetupCommand, number>> = { "tool:check": 5 * 60_000 };
+// An import of a large export is parsing, not waiting — a few seconds — but the files can be 50 MB.
+const TIMEOUTS: Partial<Record<SetupCommand, number>> = { "tool:check": 5 * 60_000, "cases:import": 3 * 60_000 };
 
 // Not through agent.ts: a check with a mistyped token must not paint Jira red in the header, which
 // reports how Jira answers the values that are in use.
@@ -166,7 +171,7 @@ export async function addProject(body: Record<string, unknown>): Promise<unknown
   const key = text(body["key"], 20).toUpperCase();
   if (!/^[A-Z][A-Z0-9]+$/.test(key)) throw new SetupInputError("A project key is letters and digits, such as PROJ.");
   const testManagement = body["testManagement"];
-  if (testManagement !== "qmetry" && testManagement !== "xray" && testManagement !== "none") {
+  if (testManagement !== "qmetry" && testManagement !== "xray" && testManagement !== "csv" && testManagement !== "none") {
     throw new SetupInputError("Choose where the project keeps its test cases.");
   }
 
@@ -179,6 +184,9 @@ export async function addProject(body: Record<string, unknown>): Promise<unknown
 
   if (testManagement === "none") {
     args.push("--no-qmetry");
+  } else if (testManagement === "csv") {
+    // Nothing to check: no service is asked. The exports are imported afterwards, from the list.
+    args.push("--csv");
   } else if (testManagement === "xray") {
     // The region is picked from Xray's own list, never typed: the key goes to Xray's hosts only.
     const region = text(body["xrayRegion"], 20);
@@ -231,6 +239,27 @@ export async function checkTool(body: Record<string, unknown>): Promise<unknown>
     args.push("--story", story);
   }
   return runSetup("tool:check", args);
+}
+
+/**
+ * `cases:import` from the page: the CSV exports it sent, staged in a temp folder for the command and
+ * deleted afterwards. A preview (`dryRun`, the default) writes nothing; an import keeps the data and
+ * the columns. A file the agent cannot read, or a column it cannot find, comes back as an answer with
+ * `ok: false`, the problem and every file's columns, so the page can offer them to choose from.
+ */
+export async function importCsv(body: Record<string, unknown>): Promise<unknown> {
+  let staged;
+  try {
+    staged = stageUpload(body);
+  } catch (error) {
+    if (error instanceof UploadInputError) throw new SetupInputError(error.message);
+    throw error;
+  }
+  try {
+    return await runSetup("cases:import", staged.args);
+  } finally {
+    staged.cleanup();
+  }
 }
 
 export function saveSettings(body: Record<string, unknown>): { note: string | null } {

@@ -4,6 +4,7 @@ import { decodeCsvBytes, MAX_CSV_BYTES, parseCsv } from "../csv.js";
 import { loadProject, PROJECTS_DIR, type ProjectProfile } from "../projects.js";
 import {
   CASE_FIELDS,
+  CsvImportError,
   RESULT_OUTCOMES,
   RUN_FIELDS,
   planCsvImport,
@@ -66,9 +67,9 @@ function readCsvFile(file: string): CsvFileInput {
   try {
     size = fs.statSync(file).size;
   } catch {
-    fail(`${file} cannot be read: no such file.`);
+    throw new Error(`${file} cannot be read: no such file.`);
   }
-  if (size > MAX_CSV_BYTES) fail(`${name} is ${Math.ceil(size / 1024 / 1024)} MB; QA Compass reads exports of up to ${MAX_CSV_BYTES / 1024 / 1024} MB.`);
+  if (size > MAX_CSV_BYTES) throw new Error(`${name} is ${Math.ceil(size / 1024 / 1024)} MB; QA Compass reads exports of up to ${MAX_CSV_BYTES / 1024 / 1024} MB.`);
   return { name, parsed: parseCsv(decodeCsvBytes(fs.readFileSync(file), name), name) };
 }
 
@@ -82,6 +83,9 @@ function writeProfile(profile: ProjectProfile, reading: CsvImportPlan["reading"]
   fs.renameSync(temporary, target);
   return target;
 }
+
+/** Result words listed: a tool has a handful; dozens mean the column holds something else. */
+const MAX_WORDS_SHOWN = 40;
 
 const HOW: Record<ColumnUse["how"], string> = { named: "you named it", saved: "from the profile", guessed: "guessed — check it" };
 
@@ -116,7 +120,12 @@ function printReport(plan: CsvImportPlan, projectKey: string): void {
   }
   if (results.length) {
     lines.push("", "Results, and what each counts as:");
-    for (const result of results) lines.push(`  ${result.name}: ${result.count.toLocaleString("en")} → ${result.outcome}`);
+    for (const result of results.slice(0, MAX_WORDS_SHOWN)) lines.push(`  ${result.name}: ${result.count.toLocaleString("en")} → ${result.outcome}`);
+    const rest = results.slice(MAX_WORDS_SHOWN);
+    if (rest.length) {
+      const count = rest.reduce((sum, result) => sum + result.count, 0);
+      lines.push(`  … and ${plural(rest.length, "more word", "more words")}, ${plural(count, "result")} together — is "${plan.report.runs[0]?.columns.result?.header}" really the result?`);
+    }
     const other = results.filter((result) => result.outcome === "other");
     if (other.length) {
       lines.push(
@@ -155,16 +164,42 @@ function main() {
   if (tool !== undefined && (!tool.trim() || tool.length > 60)) fail("--tool takes the tool's name, such as \"TestRail\".");
 
   const before = readCsvImport(projectKey);
-  const plan = planCsvImport({
-    projectKey,
-    cases: readCsvFile(casesFile),
-    runs: values(args, "--runs").map(readCsvFile),
-    named,
-    saved: profile.csv ?? null,
-    ...(tool !== undefined ? { tool } : {}),
-    results,
-    now: new Date(),
-  });
+  const read: { cases: CsvFileInput | null; runs: CsvFileInput[] } = { cases: null, runs: [] };
+  let plan: CsvImportPlan;
+  try {
+    read.cases = readCsvFile(casesFile);
+    for (const file of values(args, "--runs")) read.runs.push(readCsvFile(file));
+    plan = planCsvImport({
+      projectKey,
+      cases: read.cases,
+      runs: read.runs,
+      named,
+      saved: profile.csv ?? null,
+      ...(tool !== undefined ? { tool } : {}),
+      results,
+      now: new Date(),
+    });
+  } catch (error) {
+    if (!asJson) throw error;
+    // For a page: what is wrong, and the columns of every file that could be read, so a person
+    // can point at the right ones and try again. An answer, not a failure of the command.
+    console.log(
+      JSON.stringify(
+        {
+          project: projectKey,
+          ok: false,
+          // The fact without the command line's flags: the page offers the columns to choose instead.
+          problem: error instanceof CsvImportError ? error.fact : error instanceof Error ? error.message : String(error),
+          field: error instanceof CsvImportError ? error.field : null,
+          headers: { cases: read.cases?.parsed.header ?? null, runs: read.runs.map((file) => ({ file: file.name, headers: file.parsed.header })) },
+          saved: profile.csv ?? null,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
 
   let written: { data: string; profile: string } | null = null;
   if (!dryRun) {
@@ -173,7 +208,24 @@ function main() {
   }
 
   if (asJson) {
-    console.log(JSON.stringify({ project: projectKey, dryRun, importedAt: plan.data.importedAt, replaces: before?.importedAt ?? null, ...plan.report, reading: plan.reading, written }, null, 2));
+    const { cases, runs, results: resultWords } = plan.report;
+    const answer = {
+      project: projectKey,
+      ok: true,
+      dryRun,
+      importedAt: plan.data.importedAt,
+      replaces: before?.importedAt ?? null,
+      cases,
+      // A results export may name thousands of cases the cases export lacks; a few show the pattern.
+      runs: runs.map((run) => ({ ...run, unknownCases: run.unknownCases.slice(0, 20), unknownCaseCount: run.unknownCases.length })),
+      // Most frequent first. A free-text column taken for the result has a word per row, which a
+      // page cannot offer to choose from; the count says that is what happened.
+      results: resultWords.slice(0, MAX_WORDS_SHOWN),
+      resultWordCount: resultWords.length,
+      reading: plan.reading,
+      written: written !== null,
+    };
+    console.log(JSON.stringify(answer, null, 2));
     return;
   }
   printReport(plan, projectKey);

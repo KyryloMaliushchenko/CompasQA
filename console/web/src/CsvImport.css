@@ -1,0 +1,84 @@
+/* Importing a project's CSV exports, opened from its line in the setup page's project list. */
+.csv-import {
+  display: grid;
+  gap: var(--s3);
+  margin: var(--s2) 0 var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.csv-import > p,
+.csv-summary p,
+.csv-commit p {
+  margin: 0;
+}
+/* The agent's refusals name columns and quote values; they are read, not skimmed. */
+.csv-problem {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.csv-summary {
+  display: grid;
+  gap: var(--s1);
+  font-size: 0.875rem;
+}
+.csv-summary ul {
+  margin: 0;
+  padding-left: var(--s5);
+}
+.csv-summary ul:empty {
+  display: none;
+}
+
+.csv-columns,
+.csv-results {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  min-width: 0;
+}
+.csv-columns legend,
+.csv-results legend {
+  padding: 0 var(--s1);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+/* Field, column, how it was chosen — aligned, so a "guessed" badge stands out down the column. */
+.csv-row {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 18rem) auto;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 0.875rem;
+}
+.csv-row select {
+  width: 100%;
+  min-width: 0;
+}
+.csv-row .badge {
+  justify-self: start;
+}
+@media (max-width: 40rem) {
+  .csv-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+  }
+}
+
+.csv-commit {
+  display: grid;
+  gap: var(--s2);
+}
+.csv-commit .actions {
+  margin: 0;
+}
+/* The field a refusal is about: marked where the choice is made, not only in the sentence above. */
+.csv-row.flagged select {
+  outline: 2px solid var(--failed);
+  outline-offset: 1px;
+}

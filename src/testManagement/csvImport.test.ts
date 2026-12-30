@@ -9,6 +9,7 @@ import { NOT_A_JIRA_KEY, UNREADABLE_BUG } from "./bugs.js";
 import { csvAdapter } from "./csv.js";
 import {
   CASE_FIELDS,
+  CsvImportError,
   csvResults,
   defectReferences,
   parseCsvImport,
@@ -135,11 +136,11 @@ test("a column named on the command line wins; one the file lacks is refused, ne
 
   assert.throws(
     () => planCsvImport(input({ named: { stories: "Requirements" } })),
-    /--column stories reads stories from "Requirements", which cases\.csv does not have\. Its columns: "ID", "Title"/,
+    /The column chosen for stories, "Requirements", is not in cases\.csv\. Its columns: "ID", "Title"/,
   );
   assert.throws(
     () => planCsvImport(input({ saved: { tool: null, columns: { key: "Case Key" } } })),
-    /The SHOP profile reads key from "Case Key", which cases\.csv does not have/,
+    /The SHOP profile's column for key, "Case Key", is not in cases\.csv/,
   );
 });
 
@@ -169,6 +170,22 @@ test("results that name none of the cases are refused, with how the cases are na
     () => planCsvImport(input({ runs: [file("results.csv", "Case ID,Status\nT1,Passed\nT2,Failed\n")] })),
     /None of the results in results\.csv names a test case of cases\.csv in "Case ID"\. Its first values: "T1", "T2"\. The cases are named like "C101"/,
   );
+});
+
+test("a refusal names the field to change, in words that hold without the command line", () => {
+  const refusal = (() => {
+    try {
+      planCsvImport(input({ projectKey: "CART" }));
+    } catch (error) {
+      return error;
+    }
+    return null;
+  })();
+  assert.ok(refusal instanceof CsvImportError);
+  assert.equal(refusal.field, "stories");
+  assert.doesNotMatch(refusal.fact, /--/, "the setup page shows the fact; the flags are the terminal's");
+  assert.match(refusal.message, /--column stories="<column>"/);
+  assert.ok(refusal.message.startsWith(refusal.fact));
 });
 
 test("a results column needs a results file", () => {

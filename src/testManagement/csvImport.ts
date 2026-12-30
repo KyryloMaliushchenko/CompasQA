@@ -72,6 +72,21 @@ const ALIASES: Record<ColumnField, string[]> = {
 
 const comparable = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
+/**
+ * A refusal of the files or their columns. `fact` says what is wrong in words any reader can act on
+ * — the console's setup page shows it beside the column to change; the message adds the command
+ * line's way of fixing it. `field` is the field whose column is in question, when one is.
+ */
+export class CsvImportError extends Error {
+  constructor(
+    readonly fact: string,
+    readonly field: ColumnField | null,
+    commandHint = "",
+  ) {
+    super(commandHint ? `${fact} ${commandHint}` : fact);
+  }
+}
+
 /** A column name per field: chosen on the command line, kept in the profile, or null for "not this". */
 export type ColumnChoice = Partial<Record<ColumnField, string | null>>;
 
@@ -113,7 +128,9 @@ export function resolveColumns<F extends ColumnField>(
     used[field] = { header: headers[at]!, how };
   };
   const leaveOut = (field: F, why: string) => {
-    if (REQUIRED.has(field)) throw new Error(`${file} needs a column for ${field} (${FIELD_MEANING[field]}); ${why}.`);
+    if (REQUIRED.has(field)) {
+      throw new CsvImportError(`${file} needs a column for ${field} (${FIELD_MEANING[field]}); ${why}.`, field, `Name it with --column ${field}="<column>".`);
+    }
     index[field] = null;
     used[field] = null;
   };
@@ -128,16 +145,17 @@ export function resolveColumns<F extends ColumnField>(
       continue;
     }
     if (choice === null || choice.trim() === "") {
-      leaveOut(field, fromCommand ? "--column left it out" : `the ${projectKey} profile leaves it out`);
+      leaveOut(field, fromCommand ? "it was left out" : `the ${projectKey} profile leaves it out`);
       continue;
     }
     const at = findExact(choice);
     if (at < 0) {
-      const source = fromCommand ? `--column ${field}` : `The ${projectKey} profile`;
+      const source = fromCommand ? "The column chosen" : `The ${projectKey} profile's column`;
       const way = REQUIRED.has(field) ? "" : `, or leave it out with --column ${field}=`;
-      throw new Error(
-        `${source} reads ${field} from "${choice}", which ${file} does not have. Its columns: ${listed}. ` +
-          `Name the column with --column ${field}="<column>"${way}.`,
+      throw new CsvImportError(
+        `${source} for ${field}, "${choice}", is not in ${file}. Its columns: ${listed}.`,
+        field,
+        `Name the column with --column ${field}="<column>"${way}.`,
       );
     }
     choose(field, at, fromCommand ? "named" : "saved");
@@ -151,9 +169,10 @@ export function resolveColumns<F extends ColumnField>(
     }
     if (at >= 0) choose(field, at, "guessed");
     else if (REQUIRED.has(field)) {
-      throw new Error(
-        `${file} has no column QA Compass knows for ${field} (${FIELD_MEANING[field]}). Its columns: ${listed}. ` +
-          `Name the column with --column ${field}="<column>".`,
+      throw new CsvImportError(
+        `${file} has no column QA Compass knows for ${field} (${FIELD_MEANING[field]}). Its columns: ${listed}.`,
+        field,
+        `Name the column with --column ${field}="<column>".`,
       );
     } else leaveOut(field, "");
   }
@@ -420,6 +439,8 @@ export interface CsvImportPlan {
   report: {
     cases: {
       file: string;
+      /** Every column the file has, for a page that offers them to choose from. */
+      headers: string[];
       count: number;
       rowsWithoutKey: number;
       withoutStory: number;
@@ -430,6 +451,7 @@ export interface CsvImportPlan {
     };
     runs: {
       file: string;
+      headers: string[];
       /** The run every result of the file is in, when the file has no run column. */
       wholeFileRun: string | null;
       results: number;
@@ -469,14 +491,16 @@ export function planCsvImport(input: CsvImportInput): CsvImportPlan {
   const cases = readCases(input.cases.parsed, caseColumns);
   const storyColumn = caseColumns.used.stories!.header;
   if (!cases.testCases.length) {
-    throw new Error(`${input.cases.name} has no test case: no row has a value in "${caseColumns.used.key!.header}".`);
+    throw new CsvImportError(`${input.cases.name} has no test case: no row has a value in "${caseColumns.used.key!.header}".`, "key");
   }
   const stories = storiesOf(cases.testCases, projectKey);
   if (!stories.length) {
-    throw new Error(
+    throw new CsvImportError(
       `None of the ${cases.testCases.length} test cases in ${input.cases.name} names a story of ${projectKey} in "${storyColumn}".` +
         samples(input.cases.parsed, caseColumns.index.stories) +
-        ` Name the column that holds the stories with --column stories="<column>", or check that these are ${projectKey}'s cases.`,
+        ` If they are ${projectKey}'s cases, the stories are in another column.`,
+      "stories",
+      `Name it with --column stories="<column>".`,
     );
   }
 
@@ -489,14 +513,16 @@ export function planCsvImport(input: CsvImportInput): CsvImportPlan {
     const wholeFileRun = columns.index.run === null ? runNameOf(file.name) : null;
     const read = readResults(file.parsed, columns, caseKeys, runNameOf(file.name));
     if (!read.results.length) {
-      throw new Error(
+      throw new CsvImportError(
         `None of the results in ${file.name} names a test case of ${input.cases.name} in "${columns.used.case!.header}".` +
           samples(file.parsed, columns.index.case) +
-          ` The cases are named like ${JSON.stringify(cases.testCases[0]!.key)}. Name the column that holds the case with --column case="<column>".`,
+          ` The cases are named like ${JSON.stringify(cases.testCases[0]!.key)}.`,
+        "case",
+        `Name the column that holds the case with --column case="<column>".`,
       );
     }
     results.push(...read.results);
-    runs.push({ file: file.name, wholeFileRun, results: read.results.length, unknownCases: read.unknownCases, columns: read.columns });
+    runs.push({ file: file.name, headers: file.parsed.header, wholeFileRun, results: read.results.length, unknownCases: read.unknownCases, columns: read.columns });
     for (const field of RUN_FIELDS) if (read.columns[field]) runColumns[field] ??= read.columns[field]!.header;
   }
 
@@ -534,6 +560,7 @@ export function planCsvImport(input: CsvImportInput): CsvImportPlan {
     report: {
       cases: {
         file: input.cases.name,
+        headers: input.cases.parsed.header,
         count: cases.testCases.length,
         rowsWithoutKey: cases.rowsWithoutKey,
         withoutStory: cases.testCases.filter((testCase) => !testCase.stories.length).length,

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { awaitsCheck, type TestManagement } from './issue.ts'
+import { awaitsCheck, awaitsImport, importedLine, type TestManagement } from './issue.ts'
 import {
   CHECK_CLASS,
   firstLine,
@@ -77,6 +77,16 @@ export function TestCasesStage({
       </Stage>
     )
   }
+  if (awaitsImport(testManagement)) {
+    return (
+      <Stage id="stage-cases" title="Test cases">
+        <p className="meta">
+          Nothing of {projectKey} has been imported on this computer yet. Export its test cases as CSV from the tool that
+          keeps them and import the file on the Setup page; this stage then shows the ones that name {issueKey}.
+        </p>
+      </Stage>
+    )
+  }
   if (!testManagement.can.readCases) {
     return (
       <Stage id="stage-cases" title="Test cases">
@@ -88,8 +98,10 @@ export function TestCasesStage({
     )
   }
   const testCases = state.kind === 'loaded' ? state.data.testCases : []
+  const imported = importedLine(testManagement, 'cases')
   return (
     <Stage id="stage-cases" title="Test cases" chips={<CaseChips state={state} label={testManagement.label} />}>
+      {imported && <p className="meta">{imported}</p>}
       {state.kind === 'loading' && <p className="meta">Asking {testManagement.label}…</p>}
       {state.kind === 'error' && (
         <p className="meta" role="alert">

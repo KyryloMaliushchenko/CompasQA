@@ -1,5 +1,5 @@
 import type { AnalysisDetail } from './analysis.ts'
-import { awaitsCheck, qaSubtaskLevel, type Issue, type QaRole } from './issue.ts'
+import { awaitsCheck, awaitsImport, qaSubtaskLevel, type Issue, type QaRole } from './issue.ts'
 import { FIELD_LABEL, wordChanges, type RequirementChanges } from './requirementChanges.ts'
 import type { StoryTestCases } from './testCases.ts'
 import { unsettledResults, type TestRuns } from './testRuns.ts'
@@ -100,6 +100,8 @@ function casesStep(issue: Issue, cases: AgentData<StoryTestCases>): PipelineStep
   const step = { id: 'stage-cases', label: 'Test cases' }
   const tool = issue.project.testManagement
   if (awaitsCheck(tool, 'readCases')) return { ...step, state: 'unknown', fact: 'waits for tool:check' }
+  // `todo`, not `unknown`: nothing is being asked, and the next move is the viewer's.
+  if (awaitsImport(tool)) return { ...step, state: 'todo', fact: 'waits for a CSV import' }
   if (!tool.can.readCases) return { ...step, state: 'none', fact: 'no test management' }
   if (cases.kind === 'loading') return { ...step, state: 'unknown', fact: `asking ${tool.label}…` }
   if (cases.kind === 'error') return { ...step, state: 'unknown', fact: 'could not be read' }
@@ -113,6 +115,8 @@ function runsStep(issue: Issue, runs: AgentData<TestRuns>): PipelineStep {
   const step = { id: 'stage-runs', label: 'Test runs' }
   const tool = issue.project.testManagement
   if (awaitsCheck(tool, 'readRuns')) return { ...step, state: 'unknown', fact: 'waits for tool:check' }
+  if (awaitsImport(tool)) return { ...step, state: 'todo', fact: 'waits for a CSV import' }
+  if (tool.kind === 'csv' && !tool.can.readRuns) return { ...step, state: 'none', fact: 'no results imported' }
   if (!tool.can.readRuns) return { ...step, state: 'none', fact: 'no test management' }
   if (runs.kind === 'loading') return { ...step, state: 'unknown', fact: `asking ${tool.label}…` }
   if (runs.kind === 'error') return { ...step, state: 'unknown', fact: 'could not be read' }

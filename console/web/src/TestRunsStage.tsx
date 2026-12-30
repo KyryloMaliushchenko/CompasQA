@@ -1,5 +1,5 @@
 import { KeyPreview } from './KeyPreview.tsx'
-import { awaitsCheck, type TestManagement } from './issue.ts'
+import { awaitsCheck, awaitsImport, importedLine, type TestManagement } from './issue.ts'
 import { ReportRun } from './ReportRun.tsx'
 import { RetestQueue } from './RetestQueue.tsx'
 import { StatusBadge } from './StatusBadge.tsx'
@@ -51,6 +51,26 @@ export function TestRunsStage({
       </Stage>
     )
   }
+  if (awaitsImport(testManagement)) {
+    return (
+      <Stage id="stage-runs" title="Test runs">
+        <p className="meta">
+          Nothing of {projectKey} has been imported on this computer yet. Import its test cases on the Setup page, with
+          the results exports of its runs beside them.
+        </p>
+      </Stage>
+    )
+  }
+  if (testManagement.kind === 'csv' && !testManagement.can.readRuns) {
+    return (
+      <Stage id="stage-runs" title="Test runs">
+        <p className="meta">
+          The last import of {projectKey} had no results export, so nothing is known here about its runs — which is not
+          the same as never run. Import the results with the test cases on the Setup page.
+        </p>
+      </Stage>
+    )
+  }
   if (!testManagement.can.readRuns) {
     return (
       <Stage id="stage-runs" title="Test runs">
@@ -62,6 +82,7 @@ export function TestRunsStage({
   }
   return (
     <Stage id="stage-runs" title="Test runs" chips={<RunChips state={state} label={testManagement.label} />}>
+      {importedLine(testManagement, 'runs') && <p className="meta">{importedLine(testManagement, 'runs')}</p>}
       {state.kind === 'loading' && <p className="meta">Collecting runs from {testManagement.label}…</p>}
       {state.kind === 'error' && (
         <p className="meta" role="alert">

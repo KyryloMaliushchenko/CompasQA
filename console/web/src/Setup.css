@@ -135,3 +135,7 @@
   margin: var(--s2) 0;
   padding-left: var(--s5);
 }
+.setup-list .setup-row-action {
+  margin-left: var(--s2);
+  padding-block: 0;
+}

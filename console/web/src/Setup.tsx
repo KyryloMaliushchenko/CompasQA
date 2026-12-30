@@ -12,6 +12,7 @@ import {
 import { XRAY_REGIONS, type XrayRegion } from './xrayRegions.ts'
 import type { ToolCheckResult } from './toolCheck.ts'
 import { ToolCheck } from './ToolCheckNote.tsx'
+import { CsvImport } from './CsvImport.tsx'
 
 /**
  * Setting QA Compass up, for somebody who has just installed it — and later for changing what they
@@ -270,9 +271,14 @@ const TOOL_NAME: Record<Onboarding['projects'][number]['testManagement'], string
   none: 'no test management',
 }
 
+function importedWhen(value: string): string {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
 function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () => Promise<void> }) {
   const [key, setKey] = useState('')
-  const [testManagement, setTestManagement] = useState<'qmetry' | 'xray' | 'none'>('none')
+  const [testManagement, setTestManagement] = useState<AddedProject['testManagement']>('none')
   const [region, setRegion] = useState<'us' | 'au'>(regionOf(status.qmetry.baseUrl))
   const [apiKey, setApiKey] = useState('')
   const [qmetryLink, setQmetryLink] = useState('')
@@ -283,6 +289,9 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
   const [added, setAdded] = useState<AddedProject | null>(null)
   // The last check of each project from this page; kept after it passes, so its lines stay readable.
   const [checks, setChecks] = useState<Record<string, ToolCheckResult>>({})
+  // The project whose CSV exports are being imported, and what each import here ended with.
+  const [importing, setImporting] = useState<string | null>(null)
+  const [importedHere, setImportedHere] = useState<Record<string, string>>({})
   const { outcome, run, working } = useOutcome(onChanged)
   const defaults = useOutcome(onChanged)
 
@@ -291,6 +300,7 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
   const usable = status.projects.some((project) => project.siteHasCredentials)
   const toolReady =
     testManagement === 'none' ||
+    testManagement === 'csv' ||
     (testManagement === 'qmetry' && Boolean(apiKey.trim() || status.qmetry.keySet)) ||
     (testManagement === 'xray' && Boolean((clientId.trim() && clientSecret.trim()) || status.xray.keySet))
   const canSend = status.jira.complete && /^[A-Z][A-Z0-9]+$/.test(wanted) && (!exists || replace) && toolReady
@@ -309,6 +319,34 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
               <span className="meta">· test cases in {TOOL_NAME[project.testManagement]}</span>
               {!project.siteHasCredentials && <span className="badge missing">no sign-in for {project.site}</span>}
               {project.awaitingCheck && project.awaitingCheck.length > 0 && <span className="badge missing">waits for tool:check</span>}
+              {project.testManagement === 'csv' &&
+                (project.imported ? (
+                  <span className="meta"> · imported {importedWhen(project.imported.at)}</span>
+                ) : (
+                  <span className="badge missing">nothing imported here yet</span>
+                ))}
+              {(project.testManagement === 'csv' || project.testManagement === 'none') && importing !== project.key && (
+                <button type="button" className="action ghost setup-row-action" onClick={() => setImporting(project.key)}>
+                  {project.imported ? 'Import again' : 'Import CSV'}
+                </button>
+              )}
+              {importing === project.key && (
+                <CsvImport
+                  projectKey={project.key}
+                  becomesCsv={project.testManagement === 'none'}
+                  onCancel={() => setImporting(null)}
+                  onImported={async (line) => {
+                    setImportedHere((before) => ({ ...before, [project.key]: line }))
+                    setImporting(null)
+                    await onChanged()
+                  }}
+                />
+              )}
+              {importing !== project.key && importedHere[project.key] && (
+                <p className="meta setup-done" role="status">
+                  {importedHere[project.key]}
+                </p>
+              )}
               {project.siteHasCredentials && ((project.awaitingCheck?.length ?? 0) > 0 || checks[project.key]) && (
                 <ToolCheck
                   projectKey={project.key}
@@ -335,7 +373,7 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
           setAdded(null)
-          const asking = { qmetry: ' and QMetry', xray: ' and checking the Xray key', none: '' }[testManagement]
+          const asking = { qmetry: ' and QMetry', xray: ' and checking the Xray key', csv: '', none: '' }[testManagement]
           void run(`Reading ${wanted} from Jira${asking}…`, async () => {
             const result = await addProject({
               key: wanted,
@@ -345,6 +383,8 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
               replace,
             })
             setAdded(result)
+            // The next thing such a project needs is its exports: the form opens on its line above.
+            if (result.testManagement === 'csv') setImporting(result.key)
             setApiKey('')
             setClientId('')
             setClientSecret('')
@@ -358,7 +398,13 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
           Project key
           <input
             value={key}
-            onChange={(event) => setKey(event.target.value)}
+            onChange={(event) => {
+              setKey(event.target.value)
+              // Reading a project again starts from where it keeps its cases now, so a re-read does
+              // not quietly move it to "nowhere" and forget how its CSV exports are read.
+              const known = status.projects.find((project) => project.key === event.target.value.trim().toUpperCase())
+              if (known) setTestManagement(known.testManagement)
+            }}
             placeholder="PROJ"
             disabled={!status.jira.complete}
             autoComplete="off"
@@ -379,9 +425,9 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
             <input type="radio" name="tm" checked={testManagement === 'xray'} onChange={() => setTestManagement('xray')} />
             Xray Cloud — experimental
           </label>
-          <label className="setup-choice" aria-disabled="true">
-            <input type="radio" name="tm" disabled />
-            Zephyr Scale, TestRail — not supported yet
+          <label className="setup-choice">
+            <input type="radio" name="tm" checked={testManagement === 'csv'} onChange={() => setTestManagement('csv')} />
+            Another tool — TestRail, Zephyr Scale or any other — read from its CSV exports
           </label>
         </fieldset>
         {testManagement === 'qmetry' && (
@@ -412,6 +458,13 @@ function ProjectStep({ status, onChanged }: { status: Onboarding; onChanged: () 
               <input value={qmetryLink} onChange={(event) => setQmetryLink(event.target.value)} spellCheck={false} />
             </label>
           </>
+        )}
+        {testManagement === 'csv' && (
+          <p className="meta prose">
+            QA Compass cannot ask every tool, so it reads their exports instead: once the project is added, import the CSV
+            export of its test cases — and of their results, for runs — in the list above. Nothing is asked of the tool, and
+            the stories say how old the import is, so import again when it changes.
+          </p>
         )}
         {testManagement === 'xray' && (
           <>

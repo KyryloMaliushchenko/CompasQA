@@ -139,9 +139,9 @@ a `CLAUDE_PATH` that points at no file stops the server, since it is a typo.
   project whose `setup:status` entry lists `awaitingCheck`, without a story, so the agent tries
   the project's most recently updated ones.
 - **The setup page has a third list, and it changes only this machine.** `SETUP_COMMANDS` in
-  `server/src/onboarding.ts` — `setup:status`, `setup:check`, `project:init`, `tool:check` — read
-  Jira, QMetry, Xray and Figma and write the viewer's own `.env`, profiles and check results,
-  nothing the team sees. `tool:check` (`POST /api/tool-check`, `checkTool()`) takes a project key
+  `server/src/onboarding.ts` — `setup:status`, `setup:check`, `project:init`, `tool:check`,
+  `cases:import` — read Jira, QMetry, Xray and Figma and write the viewer's own `.env`, profiles,
+  check results and CSV imports, nothing the team sees. `tool:check` (`POST /api/tool-check`, `checkTool()`) takes a project key
   and at most one story of that project, so no flag reaches the command — `--shapes` writes a file
   at a chosen path and stays in the terminal — and it has five minutes, because reading a story's
   runs in QMetry costs a request per test case. Its runner does
@@ -152,6 +152,22 @@ a `CLAUDE_PATH` that points at no file stops the server, since it is a typo.
   restart. Until `ready` (a Jira connection and one usable profile) the setup is the whole page,
   because every other part needs both and would only fail one request at a time; afterwards it is
   the **Setup** button in the header.
+- **A CSV import is the one route that takes files** (`POST /api/csv-import`, `importCsv()`,
+  `server/src/csvUpload.ts`). Its body may be ~81 MB (60 MB of files in base64) where every other
+  route takes 16 KB, so the request is refused unless it comes from the page *before* the body is
+  read, and the larger limit is mounted for that path alone. `stageUpload()` checks every value
+  the page can type (file names stripped of folders and of characters a file system reads, column
+  names without newlines, result words that cannot read as a flag) and writes the files to a
+  `mkdtemp` folder in the system temp; `importCsv()` deletes it in `finally`. The agent's `--json`
+  answers a refusal of the files as `ok: false` with the problem, the field and every file's
+  columns, so `CsvImport.tsx` marks the column to change. The page offers **Import** only for
+  exactly what it previewed — files, columns, result words and tool name — because a wrong guess
+  would read as coverage. A project kept in CSV with nothing imported on this computer
+  (`awaitsImport`) is asked nothing: its stages say where to import and the rail says *waits for a
+  CSV import*; once imported, each stage names its files and when they were read, and its reads
+  are never reused from an earlier answer (they cost nothing, and must show a new import at once).
+  Closing the setup page reads the open story again if something was saved there, since its tool
+  may have changed.
 - **A write takes row numbers, never text.** `createTestCases` and `commentQuestions` pass
   `--only <ids>` and let the agent read the words out of the saved analysis; `reportRun` re-reads
   the cycle from QMetry instead of taking the numbers the page displayed. An argument that

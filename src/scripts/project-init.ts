@@ -9,6 +9,7 @@ import {
   projectKeyOf,
   useDefaultSite,
   validateProjectProfile,
+  type CsvProjectConfig,
   type ProjectProfile,
   type QMetryProjectConfig,
   type XrayProjectConfig,
@@ -29,7 +30,7 @@ import { getQMetryPriorities, getQMetryTestCaseCustomFields } from "../skills/qm
  */
 
 const USAGE = `Usage:
-  qa-compass project:init <PROJECT_KEY> [--site https://<site>.atlassian.net] [--qmetry-url "<any QMetry link from the project>" | --no-qmetry | --xray <region>] [--force]
+  qa-compass project:init <PROJECT_KEY> [--site https://<site>.atlassian.net] [--qmetry-url "<any QMetry link from the project>" | --no-qmetry | --xray <region> | --csv] [--force]
 
   --site        the project's Atlassian site (default: JIRA_BASE_URL, else the default project's site).
                 Every site needs <NAME>_JIRA_BASE_URL in .env; other <NAME>_ variables only where they differ
@@ -38,6 +39,8 @@ const USAGE = `Usage:
   --no-qmetry   the project keeps no test cases in QMetry
   --xray        the project keeps its test cases in Xray Cloud (experimental): global, us, eu or au —
                 the region of the Xray API key. QA Compass reads from Xray once qa-compass tool:check has passed
+  --csv         the project keeps its test cases in another tool, read from its CSV exports: import them
+                with qa-compass cases:import. Replacing a profile keeps how its exports were read
   --force       replace an existing projects/<KEY>.json
   --json        print only a JSON summary of what was written (for the console's setup page)`;
 
@@ -47,6 +50,19 @@ function argValue(args: string[], flag: string): string | undefined {
   const value = args[index + 1];
   if (value === undefined || value.startsWith("--")) throw new Error(`${flag} needs a value`);
   return value;
+}
+
+/**
+ * The csv block of the profile being replaced, if it has one. Read as it is: the profile written
+ * afterwards is validated whole, so a broken block is refused there rather than half-kept here.
+ */
+async function csvBlockOf(target: string): Promise<CsvProjectConfig | null> {
+  try {
+    const existing = JSON.parse(await fs.readFile(target, "utf8")) as { csv?: unknown };
+    return existing.csv && typeof existing.csv === "object" ? (existing.csv as CsvProjectConfig) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function discoverQMetry(
@@ -96,8 +112,9 @@ async function main() {
   if (xrayRegion !== undefined && !Object.hasOwn(XRAY_REGIONS, xrayRegion)) {
     throw new Error(`--xray takes the region of the Xray API key: ${Object.keys(XRAY_REGIONS).join(", ")} (got "${xrayRegion}").`);
   }
-  if (xrayRegion !== undefined && (args.includes("--qmetry-url") || args.includes("--no-qmetry"))) {
-    throw new Error("A project keeps its test cases in one tool: pass --xray, or --qmetry-url / --no-qmetry, not both.");
+  const tools = [xrayRegion !== undefined, args.includes("--csv"), args.includes("--qmetry-url") || args.includes("--no-qmetry")];
+  if (tools.filter(Boolean).length > 1) {
+    throw new Error("A project keeps its test cases in one tool: pass --xray, --csv, or --qmetry-url / --no-qmetry — one of them.");
   }
 
   const siteArg = argValue(args, "--site");
@@ -123,7 +140,16 @@ async function main() {
 
   let qmetry: QMetryProjectConfig | null = null;
   let xray: XrayProjectConfig | null = null;
-  if (xrayRegion !== undefined) {
+  let csv: CsvProjectConfig | null = null;
+  if (args.includes("--csv")) {
+    // Which column holds what was chosen by a person at an import; reading the project from Jira
+    // again is no reason to forget it. A first profile guesses them all at its first import.
+    csv = (await csvBlockOf(target)) ?? { tool: null, columns: {} };
+    notes.push(
+      `csv: the test cases are read from CSV exports — import them with qa-compass cases:import ${key} <cases.csv>, ` +
+        "or Import CSV on the console's setup page. Until then, its stories show no test cases",
+    );
+  } else if (xrayRegion !== undefined) {
     // Xray's own defaults. Nothing is asked of Xray here: tool:check is what tries the key and these names.
     xray = { region: xrayRegion as XrayRegion, testIssueType: "Test", coverageLink: "is tested by" };
     const keySet = Boolean(process.env["XRAY_CLIENT_ID"]?.trim() && process.env["XRAY_CLIENT_SECRET"]?.trim());
@@ -155,6 +181,7 @@ async function main() {
     jira: { fields: jira.value },
     qmetry,
     ...(xray ? { xray } : {}),
+    ...(csv ? { csv } : {}),
     confluenceSpaces: [],
   };
   notes.push(
@@ -173,7 +200,7 @@ async function main() {
   if (json) {
     console.log(
       JSON.stringify(
-        { written: target, key, name: profile.name, site, testManagement: qmetry ? "qmetry" : xray ? "xray" : "none", notes },
+        { written: target, key, name: profile.name, site, testManagement: qmetry ? "qmetry" : xray ? "xray" : csv ? "csv" : "none", notes },
         null,
         2,
       ),

@@ -107,10 +107,12 @@ Then press **Check PROJ now** on the setup page, or run `qa-compass tool:check P
 reads nothing from Xray until that check has read real cases and runs there.
 
 For any other tool, export its test cases as CSV — with the Jira stories each one covers in a
-column of its own — and, if you want runs too, its results. Then:
+column of its own — and, if you want runs too, its results. On the setup page, add the project as
+**Another tool** and press **Import CSV** beside it: a preview shows which column it took for
+what, lets you point at another, and nothing is kept until you import. In a terminal:
 
 ```bash
-qa-compass project:init PROJ --no-qmetry   # the profile, if there is none yet ("No test management" on the setup page)
+qa-compass project:init PROJ --csv   # the profile, if there is none yet
 qa-compass cases:import PROJ cases.csv --runs results.csv --tool TestRail --dry-run   # shows which column it reads for what
 qa-compass cases:import PROJ cases.csv --runs results.csv --tool TestRail             # keeps it on this computer
 ```

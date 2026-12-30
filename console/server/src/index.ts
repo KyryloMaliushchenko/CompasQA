@@ -16,7 +16,8 @@ import { AskInputError, askThread, startAsk } from "./askRun.ts";
 import { analysisToCsv, readSavedAnalysis } from "../../../src/caseExport.ts";
 import { parseIdList } from "../../../src/testcases.ts";
 import { servicesHealth } from "./health.ts";
-import { addProject, checkTool, connectFigma, connectJira, onboardingStatus, saveSettings, SetupCommandError, SetupInputError } from "./onboarding.ts";
+import { UPLOAD_BODY_LIMIT } from "./csvUpload.ts";
+import { addProject, checkTool, connectFigma, connectJira, importCsv, onboardingStatus, saveSettings, SetupCommandError, SetupInputError } from "./onboarding.ts";
 import { ClaudeBusyError, ClaudeUnavailableError, claudeProblem, currentRun, stopRun } from "./claudeRun.ts";
 import { isSkillId, listSkills, SkillInputError, startSkill } from "./skillRun.ts";
 import { folders } from "./compassFolder.ts";
@@ -68,9 +69,16 @@ app.use(securityHeaders);
 const CONSOLE_KEY = readOrCreateConsoleKey(folders.consoleKey);
 app.use(accessControl(CONSOLE_KEY));
 
-// The only bodies this server takes are lists of row numbers and a folder path, so the limit is
-// small on purpose: nothing here has a reason to accept a payload.
-app.use(express.json({ limit: "16kb" }));
+// The bodies this server takes are lists of row numbers and a folder path, so the limit is small on
+// purpose: nothing here has a reason to accept a payload — except CSV exports sent to be imported.
+// That one route takes files, and refuses a request from anywhere but this page before reading one.
+const smallBodies = express.json({ limit: "16kb" });
+const csvUploads = express.json({ limit: UPLOAD_BODY_LIMIT });
+app.use("/api/csv-import", (req: Request, res: Response, next: NextFunction) => {
+  if (fromThisPage(req)) return next();
+  res.status(403).json({ error: "This can only be done from QA Compass." });
+});
+app.use((req: Request, res: Response, next: NextFunction) => (req.path === "/api/csv-import" ? csvUploads : smallBodies)(req, res, next));
 
 // The server is up, and how Jira and QMetry last answered the agent (health.ts) — read by the
 // header every few seconds, so it costs nothing: no service is asked. Without the key it says only
@@ -124,6 +132,7 @@ app.post("/api/onboarding/project", setupRoute(addProject));
 app.post("/api/onboarding/figma", setupRoute(connectFigma));
 app.post("/api/onboarding/settings", setupRoute(saveSettings));
 app.post("/api/tool-check", setupRoute(checkTool));
+app.post("/api/csv-import", setupRoute(importCsv));
 
 // Every route runs one agent command for one issue key, and answers the same way.
 function agentRoute(command: AgentCommand) {

@@ -37,6 +37,7 @@ shows you what it did:
 | **Report the run** | Test runs | Comments the cycle's result on the story and on its QA execution sub-task, with the HTML report attached. |
 | **Create QA sub-tasks** | QA sub-tasks | Creates the ones the project's convention expects and that are missing. A second click repairs rather than twins. |
 | **Check the tool** | Test cases, Test runs, setup page | Shown only for a tool QA Compass supports as experimental. Reads one story's test cases and runs with your key and keeps the outcome in `~/.qa-compass/checks/`. Nothing is written to the tool; a read that passed is switched on at once. |
+| **Import CSV** | Setup page | For a project whose tool QA Compass cannot ask: reads the CSV exports of its test cases and results, shows which column it took for what and lets you change it, and keeps nothing until you import. The import stays on this computer (`~/.qa-compass/imports/`), with the columns in the project's profile; nothing is sent to any service. |
 | **Automation** | Test cases, rail | Anyone proposes a case for automation; the suite's owner approves it, starts the UI suite, stops it, or schedules it nightly — never on production. |
 
 Worth reading twice: **ticking test cases does not decide what the cycle holds.** Linking a cycle

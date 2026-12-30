@@ -28,7 +28,12 @@ Only the latest release is supported.
 - **CSV exports you import** (`qa-compass cases:import`) are read on your computer and kept in
   `~/.qa-compass/imports`; nothing in them is sent anywhere, apart from the Jira keys of the bugs
   they name, which are looked up on your Jira site. Nothing in a cell is ever evaluated, and a link
-  in one is kept only if it is an http(s) address.
+  in one is kept only if it is an http(s) address. Imported from the console's setup page, the
+  files go from your browser to the console on `127.0.0.1`, which writes them to a folder of their
+  own in the system's temp folder (readable by your account only on macOS and Linux), reads them
+  and deletes that folder whether the import worked or not. That is the one request the console
+  takes a large body for (up to 60 MB of files); every other one is limited to 16 KB, and an upload
+  that does not come from the page is refused before it is read.
 - **The application under test** and your clone's git remote, for the UI suite only.
 - **Nothing else.** No telemetry, no account or server of ours. Feedback from the console opens a
   GitHub issue in your browser, which you read and post yourself.

@@ -69,6 +69,30 @@ export function awaitsCheck(tool: TestManagement, capability: keyof TestManageme
 }
 
 /**
+ * A tool read from CSV exports that this computer has none of yet: asking it could only answer
+ * "import first", so nothing is asked and the stages say where to import.
+ */
+export function awaitsImport(tool: TestManagement): boolean {
+  return tool.kind === 'csv' && tool.imported === null
+}
+
+/**
+ * When a tool read from CSV exports was read, in words: what its answers describe, since the tool
+ * itself is never asked. Each stage names its own files — the cases export, or the results ones.
+ * Null for any other tool.
+ */
+export function importedLine(tool: TestManagement, of: 'cases' | 'runs'): string | null {
+  if (tool.kind !== 'csv' || !tool.imported) return null
+  const [cases, ...runs] = tool.imported.files
+  const files = of === 'cases' ? [cases] : runs
+  const at = new Date(tool.imported.at)
+  const when = Number.isNaN(at.getTime())
+    ? 'at an unknown time'
+    : `${at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+  return `As exported in ${files.join(', ')}, imported ${when}. Import again on the Setup page when the export changes.`
+}
+
+/**
  * Where an issue stands against the story level that QA sub-tasks hang off: a sub-task is below
  * it, an epic above it, and jira:qa-subtasks refuses both (the agent's qaSubtaskRefusal, decided
  * the same way). The type's level is what decides; its name only when Jira sent no level.

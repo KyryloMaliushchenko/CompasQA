@@ -29,7 +29,7 @@ qa-compass jira:append-ac <ISSUE-KEY> <ac.json> [--dry-run]   # append acceptanc
 qa-compass jira:bug <bug.json> [--attach <file>]... [--dry-run]   # file a bug report; refuses one whose environment/steps/expected/actual is missing, a placeholder or still carrying a [NEEDED: …] hole; --dry-run prints the report as it would be filed, or the incomplete draft with its holes listed
 qa-compass jira:search-bugs "<distinctive phrase>" [PROJECT_KEY]   # search existing Bug issues by free text (duplicate check before filing); defaults to JIRA_PROJECT_KEY, else the only profile in projects/
 
-qa-compass project:init <PROJECT_KEY> [--site <url>] [--qmetry-url "<link>" | --no-qmetry | --xray <global|us|eu|au>] [--force] [--json]   # discover a project's profile (Jira fields, QMetry project/fields/priorities) into projects/<KEY>.json for review; --xray writes an Xray Cloud block with Xray's default names instead, and asks Xray nothing — tool:check is what tries it
+qa-compass project:init <PROJECT_KEY> [--site <url>] [--qmetry-url "<link>" | --no-qmetry | --xray <global|us|eu|au> | --csv] [--force] [--json]   # discover a project's profile (Jira fields, QMetry project/fields/priorities) into projects/<KEY>.json for review; --xray writes an Xray Cloud block with Xray's default names instead, and asks Xray nothing — tool:check is what tries it; --csv writes a `csv` block for a tool read from its exports (cases:import), keeping the replaced profile's when --force replaces one
 
 qa-compass confluence:fetch <PAGE-ID>   # raw Confluence page JSON (debugging)
 qa-compass confluence:page <PAGE-ID>    # clean Confluence page (plain text, with its last-modified date)
@@ -42,7 +42,7 @@ qa-compass qmetry:cases <folderId | folder-url | "Folder / Path"> [--project KEY
 qa-compass qmetry:folder "<folder-url>" ["<sub-folder name>"]   # resolve a pasted QMetry folder URL to its path; with a name, create that sub-folder inside it
 qa-compass qmetry:by-tickets <KEY> [KEY ...] [--siblings [--regression-only]]   # QMetry test cases linked to those tickets with status, grouped by folder; --siblings adds unlinked neighbours
 qa-compass cases:export <STORY-KEY> [--only 1,3] [--out <file>|-]   # the test cases a saved analysis suggests as CSV, one row per step (src/caseExport.ts), for importing into Xray, Zephyr Scale, TestRail or a spreadsheet; beside the analysis as <KEY>.testcases.csv unless --out. Local only
-qa-compass cases:import <PROJECT_KEY> <cases.csv> [--runs <results.csv>]... [--column <field>=<column>]... [--result "<word>=<outcome>"]... [--tool "<name>"] [--dry-run] [--json]   # changes only this computer: reads a tool's CSV exports — the cases with the stories each covers, and optionally results — into <home>/imports/<KEY>.json, and how they were read into the profile's `csv` block; prints the column it took for each field and how it chose it. cases:story and runs:story then answer from it, with `imported` (when, which files). Refused for a QMetry or Xray project, for cases that name no story of the project, and for results that name none of the cases. See *CSV import*
+qa-compass cases:import <PROJECT_KEY> <cases.csv> [--runs <results.csv>]... [--column <field>=<column>]... [--result "<word>=<outcome>"]... [--tool "<name>"] [--dry-run] [--json]   # changes only this computer: reads a tool's CSV exports — the cases with the stories each covers, and optionally results — into <home>/imports/<KEY>.json, and how they were read into the profile's `csv` block; prints the column it took for each field and how it chose it. cases:story and runs:story then answer from it, with `imported` (when, which files). With --json a refusal of the files is an answer, not a failure: `{ok: false, problem, field, headers, saved}` — the problem without the command line's flags, the field whose column is in question, and every readable file's columns. Refused for a QMetry or Xray project, for cases that name no story of the project, and for results that name none of the cases. See *CSV import*
 qa-compass cases:story <STORY-KEY>          # read-only JSON: the test cases linked to one story in the project's test management tool (`src/testManagement/`; `tool` names it), each with its key, summary, status, priority, folder path and link — for programs such as the QA Compass
 qa-compass tool:check <PROJECT_KEY> [--story <KEY>] [--shapes <file>]   # read-only toward the tool: reads one story's test cases and runs through the project's adapter and checks that what came back adds up (src/testManagement/check.ts, runCheck.ts) — without --story, the five most recently updated stories until one has cases. The result is kept in `<home>/checks/<KEY>.json`; an experimental tool reads only what it passed there, and the JSON's `testManagement` is the tool as this computer may now use it. The console runs it from a **Check** button (a story's stages, the setup page), never with --shapes. --shapes also writes the shape of every answer, field names and types without a value, for the person to read and attach to an issue if they choose. A failed check is an answer: JSON, exit 0
 qa-compass runs:story <STORY-KEY>           # read-only JSON, through the project's tool (QMetry, or Xray once tool:check has passed it — there a Test Execution is the cycle): every test cycle holding the story's cases (found from the cases, one request each — cycles cannot be found by ticket), the results of the story's cases there, cases in no cycle, `casesExecuted` (the story's cases with a result in at least one cycle, each counted once — summing the cycles counts a case twice), the bugs linked to their executions with Jira's `statusCategory`, `retest` (`retestQueue`): each execution whose bug Jira calls done while the case still fails or is blocked in that cycle, with the case's results in its other cycles listed beside it rather than used to drop it — QMetry gives no dates here, so a Pass elsewhere may predate the bug — and `outcomes`: what each result name in the report means (pass, fail, blocked, not-run, other), which is what the console counts and colours by
@@ -402,6 +402,22 @@ bugs that are Jira keys.
 - `planCsvImport()` is pure and holds every decision; the unit tests drive it. The script reads
   the files, writes the two outputs (the data first, each renamed into place) and prints the
   report. `--dry-run` writes nothing; `--json` is for programs such as the console.
+- **A refusal is a `CsvImportError`**: `fact` says what is wrong in words that hold without a
+  terminal, `field` names the field whose column is in question, and the message adds the
+  `--column` hint. `--json` prints the fact and the field, so the console marks the column to
+  change instead of quoting a flag nobody there can type. The result words listed are the forty
+  most frequent, with `resultWordCount`: dozens of words mean the column taken for the result
+  holds something else, and a page cannot offer a thousand choices.
+- **`project:init --csv`** writes the `csv` block a project starts from (`{tool: null, columns:
+  {}}` — everything guessed at the first import), so a project added as "another tool" says
+  *waits for a CSV import* rather than *no test management*. Replacing a profile with `--force`
+  keeps the old block: which column holds what was chosen by a person, and reading the project
+  from Jira again is no reason to forget it.
+- **The console imports from its setup page** (`POST /api/csv-import`, `console/server/src/csvUpload.ts`):
+  the page sends each file's bytes in base64 — the agent decides the encoding, as from a terminal —
+  and the server writes them to a folder of their own in the system temp, runs `cases:import
+  --json` there and deletes the folder whatever happened. A preview comes first; the import is
+  offered only for exactly what was previewed.
 
 ### Fix version and sprint (`src/releaseFields.ts`)
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisDetail } from './analysis.ts'
-import type { Issue } from './issue.ts'
+import { awaitsImport, type Issue } from './issue.ts'
 import { AnalysisStage } from './AnalysisStage.tsx'
 import type { AutomationResults, StoryAutomation } from './automation.ts'
 import { AskLauncher } from './AskPanel.tsx'
@@ -63,8 +63,12 @@ export function IssueCard({ issue }: { issue: Issue }) {
   const analysis = useAgentData<AnalysisDetail>(`/api/issue/${key}/analysis/detail`, analysisVersion)
   // The two QMetry reads are reused for ten minutes: they cost a request per test case, and
   // flipping between stories ran into QMetry's rate limit. The card says how old they are.
-  const cases = useAgentData<StoryTestCases>(tool.can.readCases ? `/api/issue/${key}/test-cases` : null, casesVersion, REUSE_MS)
-  const runs = useAgentData<TestRuns>(tool.can.readRuns ? `/api/issue/${key}/test-runs` : null, runsVersion, REUSE_MS)
+  // A tool read from CSV exports answers from this computer's import: with none here there is nothing
+  // to read, and with one a read costs nothing and must show a new import at once, so it is never reused.
+  const readable = !awaitsImport(tool)
+  const reuse = tool.kind === 'csv' ? 0 : REUSE_MS
+  const cases = useAgentData<StoryTestCases>(readable && tool.can.readCases ? `/api/issue/${key}/test-cases` : null, casesVersion, reuse)
+  const runs = useAgentData<TestRuns>(readable && tool.can.readRuns ? `/api/issue/${key}/test-runs` : null, runsVersion, reuse)
   // Where the cases stand in the automation flow: two filtered QMetry searches, read again after a save.
   const [automationVersion, setAutomationVersion] = useState(0)
   const automation = useAgentData<StoryAutomation>(tool.can.automationFlow ? `/api/issue/${key}/automation` : null, automationVersion)
@@ -146,7 +150,8 @@ export function IssueCard({ issue }: { issue: Issue }) {
       </header>
 
       <Pipeline steps={steps} />
-      {(tool.can.readCases || tool.can.readRuns) && <Freshness reads={[cases, runs]} onRefresh={refresh} />}
+      {/* Imported exports are as old as their import, which the stages say; reading them again changes nothing. */}
+      {tool.kind !== 'csv' && (tool.can.readCases || tool.can.readRuns) && <Freshness reads={[cases, runs]} label={tool.label} onRefresh={refresh} />}
 
       <AnalysisStage
         key={`analysis:${issue.key}:${analysisVersion}`}
@@ -204,7 +209,7 @@ export function IssueCard({ issue }: { issue: Issue }) {
  * way to read them again. Silent while the answer is under a minute old: a line that says "just now"
  * on every load is a line people learn to skip, and then skip when it says "9 min ago".
  */
-function Freshness({ reads, onRefresh }: { reads: AgentData<unknown>[]; onRefresh: () => void }) {
+function Freshness({ reads, label, onRefresh }: { reads: AgentData<unknown>[]; label: string; onRefresh: () => void }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
@@ -216,9 +221,9 @@ function Freshness({ reads, onRefresh }: { reads: AgentData<unknown>[]; onRefres
   if (age < 60_000) return null
   return (
     <p className="freshness meta">
-      Test cases and runs as QMetry gave them {Math.round(age / 60_000)} min ago.{' '}
+      Test cases and runs as {label} gave them {Math.round(age / 60_000)} min ago.{' '}
       <button type="button" className="action" onClick={onRefresh}>
-        Read QMetry again
+        Read them again
       </button>
     </p>
   )

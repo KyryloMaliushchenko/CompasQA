@@ -88,8 +88,19 @@ function App() {
   const [setupOpen, setSetupOpen] = useState(false)
   const showSetup = onboarding !== null && (!onboarding.ready || setupOpen)
 
+  // Something was saved on the setup page — a project's tool, its CSV import — that the story open
+  // behind it was read without. It is read again when the setup closes, once, not on every close.
+  const changedInSetup = useRef(false)
+
   async function refreshOnboarding() {
+    changedInSetup.current = true
     setOnboarding(await readOnboarding())
+  }
+
+  function leaveSetup() {
+    withTransition(() => setSetupOpen(false))
+    if (changedInSetup.current && result.kind === 'issue') void fetchStory(result.issue.key, startRequest())
+    changedInSetup.current = false
   }
 
   useEffect(() => {
@@ -304,7 +315,7 @@ function App() {
               type="button"
               className="action ghost"
               aria-pressed={setupOpen}
-              onClick={() => withTransition(() => setSetupOpen((open) => !open))}
+              onClick={() => (setupOpen ? leaveSetup() : withTransition(() => setSetupOpen(true)))}
             >
               Setup
             </button>
@@ -321,7 +332,7 @@ function App() {
           <Setup
             status={onboarding}
             onChanged={refreshOnboarding}
-            onClose={onboarding.ready ? () => withTransition(() => setSetupOpen(false)) : null}
+            onClose={onboarding.ready ? leaveSetup : null}
           />
         </main>
       )}
